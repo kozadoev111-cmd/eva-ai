@@ -1,14 +1,50 @@
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Použij POST." });
+    return res.status(405).json({
+      error: "Použij POST."
+    });
   }
 
   try {
-    const { message } = req.body || {};
+    const { message, history } = req.body || {};
 
     if (!message || typeof message !== "string") {
-      return res.status(400).json({ error: "Chybí zpráva." });
+      return res.status(400).json({
+        error: "Chybí zpráva."
+      });
     }
+
+    const previousMessages = Array.isArray(history)
+      ? history
+          .filter(item =>
+            item &&
+            ["user", "assistant"].includes(item.role) &&
+            typeof item.content === "string"
+          )
+          .slice(-20)
+          .map(item => ({
+            role: item.role,
+            content: item.content.slice(0, 4000)
+          }))
+      : [];
+
+    const messages = [
+      {
+        role: "system",
+        content: `Jsi EVA, přátelská ženská AI asistentka.
+Mluvíš přirozeně česky.
+Odpovídáš stručně, srozumitelně a přirozeně.
+Pamatuješ si kontext předchozí konverzace, který dostaneš v historii.
+Pokud se tě uživatel zeptá na něco, co už v rozhovoru uvedl, využij tuto informaci.
+Nikdy si nevymýšlej informace o uživateli.`
+      },
+      ...previousMessages,
+      {
+        role: "user",
+        content: message.slice(0, 4000)
+      }
+    ];
 
     const response = await fetch(
       "https://api.groq.com/openai/v1/chat/completions",
@@ -20,16 +56,7 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           model: "openai/gpt-oss-20b",
-          messages: [
-            {
-              role: "system",
-              content: "Jsi EVA, přátelská ženská AI asistentka. Mluvíš přirozeně česky, odpovídáš stručně a srozumitelně."
-            },
-            {
-              role: "user",
-              content: message
-            }
-          ]
+          messages
         })
       }
     );
@@ -47,6 +74,8 @@ export default async function handler(req, res) {
     });
 
   } catch (error) {
-    return res.status(500).json({ error: "Chyba serveru." });
+    return res.status(500).json({
+      error: "Chyba serveru."
+    });
   }
 }
