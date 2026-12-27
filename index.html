@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="cs">
 <head>
@@ -54,28 +55,142 @@
       font-size: 13px;
     }
 
+    /* EVA ENERGY CORE */
+
     .orb {
-      width: 125px;
-      height: 125px;
-      border-radius: 50%;
-      margin: 8px auto 15px;
-      background:
-        linear-gradient(#07142e55, #07142e55),
-        url("./ethereal-blue-orb-stockcake.jpg");
-      background-size: cover;
-      background-position: center;
-      box-shadow: 0 0 30px #1675dd, 0 0 70px #1260b8;
-      animation: pulse 3s infinite ease-in-out;
+      width: 190px;
+      height: 190px;
+      position: relative;
+      margin: 0 auto 15px;
+      display: grid;
+      place-items: center;
+      isolation: isolate;
+      filter: drop-shadow(0 0 22px #168cff88);
+      transition: filter .4s ease;
     }
 
-    @keyframes pulse {
-      0%, 100% {
-        transform: scale(1);
-        box-shadow: 0 0 30px #1675dd;
-      }
-      50% {
-        transform: scale(1.05);
-        box-shadow: 0 0 55px #168cff;
+    .orb-core {
+      position: absolute;
+      width: 105px;
+      height: 105px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 35% 28%,
+          #ffffff 0%,
+          #c8f5ff 5%,
+          #66d8ff 15%,
+          #168cff 34%,
+          #0753a5 60%,
+          #06132e 100%);
+      box-shadow:
+        inset -12px -12px 25px #02091e,
+        inset 8px 8px 22px #d5faffaa,
+        0 0 22px #29baff,
+        0 0 55px #087cff,
+        0 0 90px #0755b9;
+      animation: corePulse 4s ease-in-out infinite;
+      z-index: 2;
+    }
+
+    .orb-core::after {
+      content: "";
+      position: absolute;
+      inset: 12px;
+      border-radius: 50%;
+      border: 1px solid #b5edff88;
+      box-shadow: inset 0 0 18px #65caff77;
+    }
+
+    .orb-ring {
+      position: absolute;
+      width: 155px;
+      height: 155px;
+      border: 2px solid transparent;
+      border-top-color: #8beaff;
+      border-bottom-color: #168cff;
+      border-radius: 50%;
+      box-shadow: 0 0 12px #168cff88;
+      animation: ringRotate 7s linear infinite;
+    }
+
+    .orb-ring.second {
+      width: 175px;
+      height: 105px;
+      border-top-color: #ffffff;
+      border-bottom-color: #168cff;
+      transform: rotate(55deg);
+      animation: ringReverse 5s linear infinite;
+    }
+
+    .orb-ring.third {
+      width: 125px;
+      height: 180px;
+      border-left-color: #39caff;
+      border-right-color: #168cff;
+      animation: ringRotate 9s linear infinite;
+    }
+
+    .orb-particles {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 15% 35%, #fff 0 2px, transparent 3px),
+        radial-gradient(circle at 80% 25%, #64dfff 0 2px, transparent 3px),
+        radial-gradient(circle at 75% 80%, #fff 0 2px, transparent 3px),
+        radial-gradient(circle at 25% 80%, #168cff 0 2px, transparent 3px);
+      filter: drop-shadow(0 0 5px #5bdcff);
+      animation: particleFloat 5s ease-in-out infinite alternate;
+    }
+
+    @keyframes corePulse {
+      0%, 100% { transform: scale(.96); }
+      50% { transform: scale(1.09); }
+    }
+
+    @keyframes ringRotate {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes ringReverse {
+      to { transform: rotate(-305deg); }
+    }
+
+    @keyframes particleFloat {
+      from { transform: rotate(0deg) scale(.94); }
+      to { transform: rotate(25deg) scale(1.08); }
+    }
+
+    .orb.listening .orb-core {
+      animation-duration: 1s;
+      box-shadow: 0 0 35px #43eaff, 0 0 100px #168cff;
+    }
+
+    .orb.listening .orb-ring {
+      animation-duration: 2s;
+    }
+
+    .orb.thinking .orb-core {
+      animation-duration: 1.5s;
+    }
+
+    .orb.thinking .orb-ring {
+      animation-duration: 1.5s;
+    }
+
+    .orb.speaking .orb-core {
+      animation-duration: .65s;
+      box-shadow: 0 0 40px #8beaff, 0 0 110px #168cff;
+    }
+
+    .orb.speaking .orb-ring {
+      animation-duration: 1.2s;
+    }
+
+    @media (max-width: 400px) {
+      .orb {
+        transform: scale(.9);
+        margin-bottom: 5px;
       }
     }
 
@@ -235,7 +350,14 @@
     <p>Vaše osobní inteligentní asistentka</p>
   </header>
 
-  <div class="orb"></div>
+  <div class="orb" id="evaOrb">
+    <div class="orb-ring"></div>
+    <div class="orb-ring second"></div>
+    <div class="orb-ring third"></div>
+    <div class="orb-particles"></div>
+    <div class="orb-core"></div>
+  </div>
+
   <div class="status" id="status">● EVA je připravena</div>
 
   <div id="chat"></div>
@@ -288,6 +410,19 @@ const chat = document.getElementById("chat");
 const input = document.getElementById("messageInput");
 const sendButton = document.getElementById("sendButton");
 const status = document.getElementById("status");
+const evaOrb = document.getElementById("evaOrb");
+
+function setEvaState(state) {
+  evaOrb.classList.remove(
+    "listening",
+    "thinking",
+    "speaking"
+  );
+
+  if (state !== "idle") {
+    evaOrb.classList.add(state);
+  }
+}
 
 function saveMemory() {
   localStorage.setItem(MEMORY_KEY, JSON.stringify(memories));
@@ -390,6 +525,11 @@ function speak(text) {
   utterance.rate = 1;
   utterance.pitch = 1;
 
+  utterance.onstart = () => setEvaState("speaking");
+  utterance.onend = () => setEvaState("idle");
+  utterance.onerror = () => setEvaState("idle");
+
+  setEvaState("speaking");
   window.speechSynthesis.speak(utterance);
 }
 
@@ -412,6 +552,7 @@ async function sendMessage() {
   });
 
   status.textContent = "● EVA přemýšlí...";
+  setEvaState("thinking");
 
   const typing = document.createElement("div");
   typing.className = "typing";
@@ -440,7 +581,8 @@ async function sendMessage() {
       throw new Error(data.error || data.message || "Chyba serveru");
     }
 
-    const answer = data.answer || data.reply || "Omlouvám se, nepodařilo se mi vytvořit odpověď.";
+    const answer = data.answer || data.reply ||
+      "Omlouvám se, nepodařilo se mi vytvořit odpověď.";
 
     addMessage("assistant", answer);
 
@@ -465,8 +607,8 @@ async function sendMessage() {
       renderMemory();
     }
 
-    speak(answer);
     status.textContent = "● EVA je připravena";
+    speak(answer);
 
   } catch (error) {
     typing.remove();
@@ -474,6 +616,8 @@ async function sendMessage() {
     const errorText = "Omlouvám se, nastala chyba: " + error.message;
     addMessage("assistant", errorText);
     status.textContent = "● Problém s připojením";
+    setEvaState("idle");
+
   } finally {
     isSending = false;
     sendButton.disabled = false;
@@ -493,6 +637,7 @@ document.getElementById("stopButton").addEventListener("click", () => {
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
+  setEvaState("idle");
 });
 
 document.getElementById("clearChatButton").addEventListener("click", () => {
@@ -504,6 +649,7 @@ document.getElementById("clearChatButton").addEventListener("click", () => {
     window.speechSynthesis.cancel();
   }
 
+  setEvaState("idle");
   status.textContent = "● Nový chat připraven";
 });
 
@@ -527,6 +673,7 @@ if (SpeechRecognition) {
 
   recognition.onstart = () => {
     status.textContent = "● Poslouchám...";
+    setEvaState("listening");
   };
 
   recognition.onresult = event => {
@@ -537,10 +684,14 @@ if (SpeechRecognition) {
 
   recognition.onerror = () => {
     status.textContent = "● Mikrofon není dostupný";
+    setEvaState("idle");
   };
 
   recognition.onend = () => {
-    if (!isSending) status.textContent = "● EVA je připravena";
+    if (!isSending) {
+      status.textContent = "● EVA je připravena";
+      setEvaState("idle");
+    }
   };
 
   document.getElementById("micButton").addEventListener("click", () => {
@@ -550,6 +701,7 @@ if (SpeechRecognition) {
       status.textContent = "● Mikrofon se již používá";
     }
   });
+
 } else {
   document.getElementById("micButton").disabled = true;
   document.getElementById("micButton").title =
