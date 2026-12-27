@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="cs">
 <head>
@@ -25,7 +26,7 @@ header{text-align:center;padding:10px 0 15px}
 h1{margin:0;font-size:30px;letter-spacing:5px}
 .subtitle{color:#91a9ce;font-size:13px;margin-top:7px}
 .status{color:#75d9b2;font-size:12px;margin-top:9px}
-.toolbar{display:flex;justify-content:center;gap:9px;margin:5px 0 12px}
+.toolbar{display:flex;justify-content:center;gap:9px;margin:5px 0 12px;flex-wrap:wrap}
 button{
  border:1px solid #35517d;color:#dceaff;background:#142541;
  border-radius:12px;padding:10px 13px;font-size:13px;cursor:pointer
@@ -46,6 +47,12 @@ input::placeholder{color:#8195b5}
 .hint{text-align:center;color:#7186a8;font-size:11px;line-height:1.5;padding:12px 5px 2px}
 #memoryPanel{display:none;background:#101e35;border:1px solid #35517d;border-radius:14px;padding:13px;margin-bottom:12px;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .thinking{color:#9eb9e5;font-style:italic}
+.proposal{background:#1b2b48;border:1px solid #4774aa;border-radius:13px;padding:12px;margin:10px 0;max-width:92%;font-size:14px;line-height:1.5}
+.proposal-title{color:#a9ceff;font-weight:bold;margin-bottom:6px}
+.proposal-fact{margin-bottom:10px}
+.proposal-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.accept{background:#17664d;border-color:#299b70}
+.reject{background:#26364e}
 </style>
 </head>
 <body>
@@ -72,7 +79,7 @@ input::placeholder{color:#8195b5}
 </form>
 
 <div class="hint">
-Můžeš psát nebo mluvit. EVA si automaticky ukládá důležité informace o tobě.
+Můžeš psát nebo mluvit. EVA rozpoznává důležité informace a nabídne ti jejich uložení.
 </div>
 </main>
 
@@ -142,44 +149,23 @@ function updateMemoryPanel(){
 }
 
 function normalize(text){
- return text.toLocaleLowerCase().trim();
+ return String(text).toLocaleLowerCase().trim();
 }
 
-/* Automatické rozpoznávání důležitých informací */
+/* Jednoduché rozpoznávání osobních údajů */
 function detectFact(text){
  const t=text.trim();
 
  if(t.length<5 || t.length>250 || t.includes("?"))return null;
 
  const patterns=[
-  {
-   category:"Jméno",
-   regex:/^(?:já\s+)?(?:se\s+jmenuji|jmenuji se|jmenuju se|меня зовут|моё имя|мое имя|я зовут)\s+(.+)$/i
-  },
-  {
-   category:"Bydliště",
-   regex:/^(?:я живу в|я проживаю в|bydlím v|bydlim v|žiju v|žiji v)\s+(.+)$/i
-  },
-  {
-   category:"Práce",
-   regex:/^(?:я работаю|я работаю как|pracuji jako|pracuji v|pracují jako|работаю как)\s+(.+)$/i
-  },
-  {
-   category:"Zájmy",
-   regex:/^(?:моё хобби|мое хобби|мой любимый интерес|mým koníčkem je|můj koníček je|moje hobby je)\s+(.+)$/i
-  },
-  {
-   category:"Oblíbené věci",
-   regex:/^(?:мне нравится|я люблю|обожаю|mám rád|mám ráda|mám rád rád|líbí se mi|miluji|miluju)\s+(.+)$/i
-  },
-  {
-   category:"Rodina",
-   regex:/^(?:у меня есть|у меня сын|у меня дочь|mám syna|mám dceru|mám děti|mám rodinu)\s+(.+)$/i
-  },
-  {
-   category:"Auto",
-   regex:/^(?:у меня машина|у меня автомобиль|у меня есть машина|mám auto|vlastním auto|mám vůz)\s+(.+)$/i
-  }
+  {category:"Jméno",regex:/^(?:já\s+)?(?:se\s+jmenuji|jmenuji se|jmenuju se|меня зовут|моё имя|мое имя)\s+(.+)$/i},
+  {category:"Bydliště",regex:/^(?:я живу в|я проживаю в|bydlím v|bydlim v|žiju v|žiji v)\s+(.+)$/i},
+  {category:"Práce",regex:/^(?:я работаю|pracuji jako|pracuji v|pracují jako|работаю как)\s+(.+)$/i},
+  {category:"Zájmy",regex:/^(?:моё хобби|мое хобби|mým koníčkem je|můj koníček je|moje hobby je)\s+(.+)$/i},
+  {category:"Oblíbené věci",regex:/^(?:мне нравится|я люблю|обожаю|mám rád|mám ráda|líbí se mi|miluji|miluju)\s+(.+)$/i},
+  {category:"Rodina",regex:/^(?:у меня есть|у меня сын|у меня дочь|mám syna|mám dceru|mám děti|mám rodinu)\s+(.+)$/i},
+  {category:"Auto",regex:/^(?:у меня машина|у меня автомобиль|у меня есть машина|mám auto|vlastním auto|mám vůz)\s+(.+)$/i}
  ];
 
  for(const item of patterns){
@@ -189,30 +175,93 @@ function detectFact(text){
    return {category:item.category,text:item.category+": "+fact};
   }
  }
-
  return null;
 }
 
-function autoSaveFact(text){
- const detected=detectFact(text);
- if(!detected)return false;
+function saveFact(text,category=""){
+ const clean=String(text||"").trim();
+ if(!clean)return false;
 
- const category=detected.category;
- const existingIndex=memory.findIndex(item=>
-  item.startsWith(category+":")
- );
+ const prefix=category?category+": ":"";
+ const value=prefix+clean;
+
+ const existingIndex=category
+  ?memory.findIndex(item=>item.startsWith(category+":"))
+  :memory.findIndex(item=>normalize(item)===normalize(value));
 
  if(existingIndex>=0){
-  if(normalize(memory[existingIndex])===normalize(detected.text))return false;
-  memory[existingIndex]=detected.text;
+  if(normalize(memory[existingIndex])===normalize(value))return false;
+  memory[existingIndex]=value;
  }else{
-  memory.push(detected.text);
+  memory.push(value);
  }
 
  memory=memory.slice(-50);
  saveMemory();
  updateMemoryPanel();
  return true;
+}
+
+function autoSaveFact(text){
+ const detected=detectFact(text);
+ if(!detected)return false;
+ return saveFact(detected.text.replace(detected.category+": ",""),detected.category);
+}
+
+/* Návrhy na uložení vytvořené AI */
+function showMemoryProposals(proposals){
+ if(!Array.isArray(proposals))return;
+
+ proposals.slice(0,3).forEach(item=>{
+  if(!item||typeof item.fact!=="string"||typeof item.category!=="string")return;
+
+  const fact=item.fact.trim();
+  const category=item.category.trim();
+
+  if(!fact||!category||fact.length>250||category.length>40)return;
+
+  const value=category+": "+fact;
+
+  if(memory.some(existing=>normalize(existing)===normalize(value)))return;
+
+  const box=document.createElement("div");
+  box.className="proposal";
+
+  const title=document.createElement("div");
+  title.className="proposal-title";
+  title.textContent="🧠 Mohu si to zapamatovat?";
+
+  const content=document.createElement("div");
+  content.className="proposal-fact";
+  content.textContent=value;
+
+  const buttons=document.createElement("div");
+  buttons.className="proposal-buttons";
+
+  const accept=document.createElement("button");
+  accept.className="accept";
+  accept.textContent="✓ Uložit";
+
+  const reject=document.createElement("button");
+  reject.className="reject";
+  reject.textContent="✕ Neukládat";
+
+  accept.addEventListener("click",()=>{
+   const saved=saveFact(fact,category);
+   box.textContent=saved
+    ?"Uloženo do paměti. ❤️"
+    :"Tuto informaci už mám uloženou.";
+  });
+
+  reject.addEventListener("click",()=>{
+   box.textContent="Dobře, tuto informaci ukládat nebudu.";
+  });
+
+  buttons.append(accept,reject);
+  box.append(title,content,buttons);
+  chat.appendChild(box);
+  chat.scrollTop=chat.scrollHeight;
+ });
 }
 
 /* Ruční příkazy paměti */
@@ -287,8 +336,8 @@ async function sendMessage(text){
 
  if(handleMemoryCommand(cleanText))return;
 
- // Automaticky ukládáme rozpoznané osobní informace
- const savedAutomatically=autoSaveFact(cleanText);
+ // Zachování původního rozpoznávání konkrétních frází
+ autoSaveFact(cleanText);
 
  addMessage("user",cleanText);
 
@@ -302,10 +351,9 @@ async function sendMessage(text){
   const memoryContext=memory.length
    ?"Uložené informace o uživateli:\n"+
     memory.map((item,index)=>(index+1)+". "+item).join("\n")+
-    "\nPoužívej tyto informace přirozeně v dalších odpovědích. Pokud uživatel uvede novou důležitou informaci, ber ji jako aktuální."
+    "\nPoužívej tyto informace přirozeně v dalších odpovědích."
    :"Zatím nejsou uložené žádné osobní informace.";
 
-  // Posíláme poslední historii a samostatný blok paměti.
   const historyForApi=[
    ...conversation.slice(0,-1).slice(-16),
    {role:"user",content:"[OSOBNÍ PAMĚŤ]\n"+memoryContext},
@@ -322,17 +370,20 @@ async function sendMessage(text){
   });
 
   const data=await response.json();
+
   if(!response.ok)throw new Error(data.error||"Chyba AI služby.");
 
   thinking.remove();
 
-  let answer=data.answer||"Promiň, teď neumím odpovědět.";
-
-  if(savedAutomatically){
-   updateMemoryPanel();
-  }
+  const answer=typeof data.answer==="string"
+   ?data.answer
+   :"Promiň, teď neumím odpovědět.";
 
   addMessage("assistant",answer);
+
+  // AI navrhne nové důležité informace
+  showMemoryProposals(data.memories);
+
   speak(answer);
 
  }catch(error){
