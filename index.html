@@ -3,7 +3,7 @@
 <html lang="cs">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#070d1c">
   <meta name="description" content="EVA AI – vaše osobní inteligentní asistentka">
   <link rel="manifest" href="/manifest.json">
@@ -14,10 +14,10 @@
 
     body {
       margin: 0;
+      min-height: 100vh;
       background: #070d1c;
       color: #eef4ff;
       font-family: Arial, sans-serif;
-      min-height: 100vh;
     }
 
     .app {
@@ -29,309 +29,336 @@
       padding: 18px;
     }
 
-    header { text-align: center; padding: 12px 0 18px; }
-
-    .orb {
-      width: 105px;
-      height: 105px;
-      margin: 0 auto 12px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #e0f7ff, #38a9ff 28%, #1553c5 55%, #07152f 75%);
-      box-shadow: 0 0 35px #168cff99, 0 0 85px #1769d655;
-      animation: glow 4s infinite ease-in-out;
+    header {
+      text-align: center;
+      padding: 10px 0 15px;
     }
 
-    @keyframes glow {
-      50% { box-shadow: 0 0 55px #168cffcc, 0 0 110px #1769d688; }
+    header h1 {
+      margin: 0;
+      font-size: 27px;
+      letter-spacing: 5px;
+      color: #8bc8ff;
     }
 
-    h1 { margin: 5px 0; letter-spacing: 5px; }
-    .subtitle { color: #91a9c9; font-size: 13px; }
-
-    .chat {
-      flex: 1;
-      min-height: 300px;
-      overflow-y: auto;
-      padding: 12px 2px;
-    }
-
-    .message {
-      margin: 12px 0;
-      padding: 14px 16px;
-      border-radius: 17px;
-      line-height: 1.55;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-
-    .assistant {
-      background: #111f37;
-      border: 1px solid #24446e;
-      margin-right: 22px;
-    }
-
-    .user {
-      background: #123b70;
-      margin-left: 35px;
-    }
-
-    .message a { color: #75c4ff; }
-
-    .label {
-      color: #83bfff;
-      font-size: 11px;
-      display: block;
-      margin-bottom: 6px;
-      letter-spacing: 1px;
-    }
-
-    .memory {
-      background: #0c192c;
-      border: 1px solid #1e385b;
-      border-radius: 14px;
-      padding: 12px;
-      margin: 12px 0;
+    header p {
+      margin: 7px 0;
+      color: #8b9bb8;
       font-size: 13px;
     }
 
-    .memory h3 { margin: 0 0 8px; color: #9dcaff; }
-    .memory-item { padding: 7px 0; border-top: 1px solid #20344e; }
+    .orb {
+      width: 125px;
+      height: 125px;
+      border-radius: 50%;
+      margin: 8px auto 15px;
+      background:
+        radial-gradient(circle at 35% 30%, #ffffff, #70c8ff 12%, #1767c7 38%, #07142e 72%);
+      box-shadow: 0 0 30px #1675dd, 0 0 70px #1260b8;
+      animation: pulse 3s infinite ease-in-out;
+      background-image:
+        linear-gradient(#07142e55, #07142e55),
+        url("/ethereal-blue-orb-stockcake.jpg");
+      background-size: cover;
+      background-position: center;
+    }
 
-    .memory-item button {
-      margin: 5px 5px 0 0;
-      padding: 6px 10px;
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 30px #1675dd; }
+      50% { transform: scale(1.05); box-shadow: 0 0 55px #168cff; }
+    }
+
+    .status {
+      text-align: center;
+      color: #66d9a5;
       font-size: 12px;
+      margin-bottom: 12px;
+    }
+
+    #chat {
+      flex: 1;
+      min-height: 230px;
+      max-height: 48vh;
+      overflow-y: auto;
+      padding: 12px;
+      border: 1px solid #1c3152;
+      border-radius: 16px;
+      background: #0b1425;
+    }
+
+    .message {
+      padding: 12px 14px;
+      border-radius: 14px;
+      margin: 9px 0;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 15px;
+    }
+
+    .user {
+      background: #153d70;
+      margin-left: 35px;
+    }
+
+    .eva {
+      background: #14243c;
+      margin-right: 20px;
+    }
+
+    .message strong {
+      display: block;
+      font-size: 11px;
+      color: #8bc8ff;
+      margin-bottom: 5px;
     }
 
     .input-area {
-      position: sticky;
-      bottom: 0;
-      background: #070d1c;
-      padding: 10px 0 5px;
-    }
-
-    textarea {
-      width: 100%;
-      resize: vertical;
-      min-height: 55px;
-      max-height: 140px;
-      background: #101d32;
-      color: white;
-      border: 1px solid #29466b;
-      border-radius: 15px;
-      padding: 14px;
-      font-size: 16px;
-      outline: none;
-    }
-
-    .controls {
       display: flex;
       gap: 8px;
-      margin-top: 9px;
+      margin-top: 12px;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid #294466;
+      border-radius: 13px;
+      background: #101e33;
+      color: white;
+      padding: 14px;
+      font-size: 15px;
+      outline: none;
     }
 
     button {
       border: 0;
       border-radius: 12px;
       padding: 12px 15px;
-      background: #1768bd;
       color: white;
+      background: #176bc2;
       font-size: 14px;
       cursor: pointer;
     }
 
-    button:disabled { opacity: .45; cursor: default; }
-    button.secondary { background: #1a2b43; }
-    button.mic { background: #164b78; }
-    button.active { background: #a52c46; }
-
-    .status {
-      color: #8da6c6;
-      text-align: center;
-      font-size: 12px;
-      min-height: 20px;
-      padding: 7px;
+    button:disabled {
+      opacity: .5;
+      cursor: default;
     }
 
-    .small {
-      color: #7389a7;
-      text-align: center;
+    .mic {
+      background: #174b78;
+      font-size: 19px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .controls button {
+      flex: 1;
+      background: #14243c;
+      border: 1px solid #294466;
+      font-size: 12px;
+    }
+
+    .memory-box {
+      margin-top: 14px;
+      padding: 13px;
+      border: 1px solid #243b5c;
+      border-radius: 14px;
+      background: #0b1425;
+    }
+
+    .memory-box h3 {
+      font-size: 14px;
+      color: #8bc8ff;
+      margin: 0 0 10px;
+    }
+
+    .memory-item {
+      font-size: 13px;
+      color: #c2d1e6;
+      padding: 8px 0;
+      border-bottom: 1px solid #1c3152;
+      overflow-wrap: anywhere;
+    }
+
+    .memory-actions {
+      display: flex;
+      gap: 7px;
+      margin-top: 7px;
+    }
+
+    .memory-actions button {
       font-size: 11px;
-      padding: 12px 0;
+      padding: 7px 10px;
+    }
+
+    .accept { background: #16794e; }
+    .reject { background: #793b49; }
+
+    .typing {
+      color: #8ca4c5;
+      font-size: 13px;
+      padding: 8px;
+    }
+
+    footer {
+      text-align: center;
+      color: #61728e;
+      font-size: 11px;
+      padding: 15px 0 5px;
     }
   </style>
 </head>
 
 <body>
 <div class="app">
+
   <header>
-    <div class="orb"></div>
     <h1>EVA AI</h1>
-    <div class="subtitle">Vaše osobní inteligentní asistentka</div>
+    <p>Vaše osobní inteligentní asistentka</p>
   </header>
 
-  <main class="chat" id="chat">
-    <div class="message assistant">
-      <span class="label">EVA</span>
-      Ahoj! Jsem EVA. Co dnes společně vyřešíme?
-    </div>
-  </main>
+  <div class="orb"></div>
+  <div class="status" id="status">● EVA je připravena</div>
 
-  <section class="memory" id="memory">
-    <h3>Moje paměť</h3>
-    <div id="memoryList">Zatím nemám uložené žádné vzpomínky.</div>
-  </section>
+  <div id="chat"></div>
 
-  <div class="status" id="status">Připravená naslouchat</div>
+  <div class="input-area">
+    <button class="mic" id="micButton" title="Mikrofon">🎙️</button>
+    <input id="messageInput" placeholder="Napište nebo řekněte něco..." autocomplete="off">
+    <button id="sendButton">Odeslat</button>
+  </div>
 
-  <section class="input-area">
-    <textarea id="message" placeholder="Napište nebo řekněte, co potřebujete..."></textarea>
+  <div class="controls">
+    <button id="stopButton">🔇 Zastavit hlas</button>
+    <button id="clearChatButton">Nový chat</button>
+    <button id="clearMemoryButton">Smazat paměť</button>
+  </div>
 
-    <div class="controls">
-      <button id="send">Odeslat</button>
-      <button id="mic" class="mic">🎙</button>
-      <button id="stop" class="secondary">■</button>
-    </div>
+  <div class="memory-box">
+    <h3>🧠 Paměť EVA</h3>
+    <div id="memoryList"></div>
+    <div id="suggestions"></div>
+  </div>
 
-    <div class="controls">
-      <button id="clearChat" class="secondary">Vymazat chat</button>
-      <button id="clearMemory" class="secondary">Vymazat paměť</button>
-    </div>
-  </section>
+  <footer>EVA AI · Samostatný projekt</footer>
 
-  <div class="small">EVA AI · Vytvořil Maksim Pozdniakov</div>
 </div>
 
 <script>
 const CHAT_KEY = "evaConversation";
 const MEMORY_KEY = "evaMemory";
 
-let history = load(CHAT_KEY, []);
-let memories = load(MEMORY_KEY, []);
-let pendingMemories = [];
-let recognition = null;
-let listening = false;
+// Při každém novém načtení aplikace začíná nový chat.
+// Dlouhodobá paměť zůstává zachována.
+let history = [];
+localStorage.setItem(CHAT_KEY, JSON.stringify(history));
 
-const chat = document.getElementById("chat");
-const input = document.getElementById("message");
-const statusBox = document.getElementById("status");
-const memoryList = document.getElementById("memoryList");
-const sendButton = document.getElementById("send");
-const micButton = document.getElementById("mic");
+let memories = [];
 
-function load(key, fallback) {
-  try {
-    const value = JSON.parse(localStorage.getItem(key));
-    return Array.isArray(value) ? value : fallback;
-  } catch {
-    return fallback;
-  }
+try {
+  const saved = JSON.parse(localStorage.getItem(MEMORY_KEY) || "[]");
+  memories = Array.isArray(saved) ? saved : [];
+} catch {
+  memories = [];
 }
 
-function save() {
-  localStorage.setItem(CHAT_KEY, JSON.stringify(history.slice(-40)));
+let pendingMemories = [];
+let recognition = null;
+let isSending = false;
+
+const chat = document.getElementById("chat");
+const input = document.getElementById("messageInput");
+const sendButton = document.getElementById("sendButton");
+const status = document.getElementById("status");
+
+function saveMemory() {
   localStorage.setItem(MEMORY_KEY, JSON.stringify(memories));
 }
 
-function scrollDown() {
-  chat.scrollTop = chat.scrollHeight;
-}
-
-function addMessage(role, text) {
-  const box = document.createElement("div");
-  box.className = "message " + role;
-
-  const label = document.createElement("span");
-  label.className = "label";
-  label.textContent = role === "user" ? "VY" : "EVA";
-
-  const content = document.createElement("div");
-  content.textContent = text;
-
-  box.append(label, content);
-  chat.appendChild(box);
-  scrollDown();
-}
-
-function renderChat() {
-  chat.innerHTML = "";
-  if (!history.length) {
-    addMessage("assistant", "Ahoj! Jsem EVA. Co dnes společně vyřešíme?");
-    return;
-  }
-
-  history.forEach(item => {
-    if (item.role === "user" || item.role === "assistant") {
-      addMessage(item.role, item.content);
-    }
-  });
-}
-
 function renderMemory() {
-  memoryList.innerHTML = "";
+  const list = document.getElementById("memoryList");
+  const suggestions = document.getElementById("suggestions");
 
-  if (!memories.length) {
-    memoryList.textContent = "Zatím nemám uložené žádné vzpomínky.";
-    return;
+  list.innerHTML = "";
+  suggestions.innerHTML = "";
+
+  if (memories.length === 0) {
+    list.textContent = "Zatím si nic nepamatuji.";
   }
 
-  memories.forEach((item, index) => {
-    const row = document.createElement("div");
-    row.className = "memory-item";
-
-    const text = document.createElement("div");
-    text.textContent = item;
+  memories.forEach((memory, index) => {
+    const item = document.createElement("div");
+    item.className = "memory-item";
+    item.textContent = "• " + memory;
 
     const remove = document.createElement("button");
-    remove.className = "secondary";
+    remove.className = "reject";
     remove.textContent = "Smazat";
     remove.onclick = () => {
       memories.splice(index, 1);
-      save();
+      saveMemory();
       renderMemory();
     };
 
-    row.append(text, remove);
-    memoryList.appendChild(row);
+    item.appendChild(document.createElement("br"));
+    item.appendChild(remove);
+    list.appendChild(item);
   });
-}
 
-function renderSuggestions() {
-  if (!pendingMemories.length) return;
+  pendingMemories.forEach((memory, index) => {
+    const item = document.createElement("div");
+    item.className = "memory-item";
+    item.textContent = "Návrh: " + memory;
 
-  const heading = document.createElement("div");
-  heading.className = "memory-item";
-  heading.textContent = "EVA navrhuje zapamatovat si:";
-
-  memoryList.prepend(heading);
-
-  pendingMemories.forEach((item, index) => {
-    const row = document.createElement("div");
-    row.className = "memory-item";
-
-    const text = document.createElement("div");
-    text.textContent = item;
+    const actions = document.createElement("div");
+    actions.className = "memory-actions";
 
     const accept = document.createElement("button");
+    accept.className = "accept";
     accept.textContent = "Uložit";
     accept.onclick = () => {
-      if (!memories.includes(item)) memories.push(item);
+      if (!memories.includes(memory)) {
+        memories.push(memory);
+        saveMemory();
+      }
       pendingMemories.splice(index, 1);
-      save();
       renderMemory();
     };
 
     const reject = document.createElement("button");
-    reject.className = "secondary";
+    reject.className = "reject";
     reject.textContent = "Odmítnout";
     reject.onclick = () => {
       pendingMemories.splice(index, 1);
       renderMemory();
     };
 
-    row.append(text, accept, reject);
-    memoryList.appendChild(row);
+    actions.append(accept, reject);
+    item.appendChild(actions);
+    suggestions.appendChild(item);
   });
+}
+
+function addMessage(role, text) {
+  const message = document.createElement("div");
+  message.className = "message " + (role === "user" ? "user" : "eva");
+
+  const name = document.createElement("strong");
+  name.textContent = role === "user" ? "TY" : "EVA";
+
+  const content = document.createElement("div");
+  content.textContent = text;
+
+  message.append(name, content);
+  chat.appendChild(message);
+  chat.scrollTop = chat.scrollHeight;
 }
 
 function speak(text) {
@@ -339,16 +366,16 @@ function speak(text) {
 
   window.speechSynthesis.cancel();
 
-  const clean = text
-    .replace(/https?:\/\/\S+/gi, " ")
-    .replace(/www\.\S+/gi, " ")
-    .replace(/\b[\w.-]+\.(cz|com|net|org|eu)\b/gi, " ")
-    .replace(/\s+/g, " ")
+  // Odkazy se zobrazí v chatu, ale nebudou se číst nahlas.
+  const cleanText = text
+    .replace(/https?:\/\/\S+/gi, "")
+    .replace(/www\.\S+/gi, "")
+    .replace(/\b[\w.-]+\.(cz|com|net|org|eu)\b/gi, "")
     .trim();
 
-  if (!clean) return;
+  if (!cleanText) return;
 
-  const utterance = new SpeechSynthesisUtterance(clean);
+  const utterance = new SpeechSynthesisUtterance(cleanText);
   utterance.lang = "cs-CZ";
   utterance.rate = 1;
   utterance.pitch = 1;
@@ -358,25 +385,38 @@ function speak(text) {
 
 async function sendMessage() {
   const message = input.value.trim();
-  if (!message || sendButton.disabled) return;
 
-  input.value = "";
-  addMessage("user", message);
+  if (!message || isSending) return;
 
-  const previousHistory = history.slice(-16);
-
-  history.push({ role: "user", content: message });
-  save();
-
+  isSending = true;
   sendButton.disabled = true;
-  statusBox.textContent = "EVA přemýšlí...";
+
+  addMessage("user", message);
+  input.value = "";
+
+  const previousHistory = [...history];
+
+  history.push({
+    role: "user",
+    content: message
+  });
+
+  status.textContent = "● EVA přemýšlí...";
+
+  const typing = document.createElement("div");
+  typing.className = "typing";
+  typing.textContent = "EVA píše...";
+  chat.appendChild(typing);
+  chat.scrollTop = chat.scrollHeight;
 
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json"
+      },
       body: JSON.stringify({
-        message,
+        message: message,
         history: previousHistory,
         memories: memories.join("\n")
       })
@@ -384,39 +424,49 @@ async function sendMessage() {
 
     const data = await response.json();
 
-    if (!response.ok && !data.answer) {
-      throw new Error("Server error " + response.status);
+    typing.remove();
+
+    if (!response.ok) {
+      throw new Error(data.error || data.message || "Chyba serveru");
     }
 
-    const answer = typeof data.answer === "string"
-      ? data.answer
-      : "Promiň, nepodařilo se mi vytvořit odpověď.";
-
-    history.push({ role: "assistant", content: answer });
-    history = history.slice(-40);
-    save();
+    const answer = data.answer || data.reply || "Omlouvám se, nepodařilo se mi vytvořit odpověď.";
 
     addMessage("assistant", answer);
-    speak(answer);
+
+    history.push({
+      role: "assistant",
+      content: answer
+    });
+
+    // V aktuální relaci si držíme historii rozhovoru.
+    localStorage.setItem(CHAT_KEY, JSON.stringify(history));
 
     if (Array.isArray(data.memories)) {
-      pendingMemories = data.memories
-        .filter(item => typeof item === "string" && item.trim())
-        .map(item => item.trim())
-        .filter(item => !memories.includes(item))
-        .slice(0, 3);
-
+      data.memories.forEach(memory => {
+        if (
+          typeof memory === "string" &&
+          memory.trim() &&
+          !memories.includes(memory.trim()) &&
+          !pendingMemories.includes(memory.trim())
+        ) {
+          pendingMemories.push(memory.trim());
+        }
+      });
       renderMemory();
-      renderSuggestions();
     }
 
-    statusBox.textContent = "Připravená naslouchat";
+    speak(answer);
+    status.textContent = "● EVA je připravena";
+
   } catch (error) {
-    console.error(error);
-    const errorText = "Nepodařilo se mi spojit se serverem. Zkontroluj připojení a zkus to znovu.";
+    typing.remove();
+
+    const errorText = "Omlouvám se, nastala chyba: " + error.message;
     addMessage("assistant", errorText);
-    statusBox.textContent = "Chyba spojení";
+    status.textContent = "● Problém s připojením";
   } finally {
+    isSending = false;
     sendButton.disabled = false;
     input.focus();
   }
@@ -425,86 +475,83 @@ async function sendMessage() {
 sendButton.addEventListener("click", sendMessage);
 
 input.addEventListener("keydown", event => {
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
+  if (event.key === "Enter") {
     sendMessage();
   }
 });
 
-document.getElementById("stop").onclick = () => {
-  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-};
+document.getElementById("stopButton").addEventListener("click", () => {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+});
 
-document.getElementById("clearChat").onclick = () => {
-  if (!confirm("Opravdu vymazat celou konverzaci?")) return;
+document.getElementById("clearChatButton").addEventListener("click", () => {
   history = [];
-  save();
-  renderChat();
-};
+  localStorage.setItem(CHAT_KEY, "[]");
+  chat.innerHTML = "";
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  status.textContent = "● Nový chat připraven";
+});
 
-document.getElementById("clearMemory").onclick = () => {
-  if (!confirm("Opravdu vymazat všechny uložené vzpomínky?")) return;
+document.getElementById("clearMemoryButton").addEventListener("click", () => {
+  if (!confirm("Opravdu chceš smazat veškerou paměť EVA?")) return;
+
   memories = [];
   pendingMemories = [];
-  save();
+  saveMemory();
   renderMemory();
-};
+});
 
-function setupVoice() {
-  const SpeechRecognition =
-    window.SpeechRecognition || window.webkitSpeechRecognition;
+const SpeechRecognition =
+  window.SpeechRecognition || window.webkitSpeechRecognition;
 
-  if (!SpeechRecognition) {
-    micButton.disabled = true;
-    micButton.textContent = "Bez mikrofonu";
-    statusBox.textContent = "Hlasové rozpoznávání tento prohlížeč nepodporuje.";
-    return;
-  }
-
+if (SpeechRecognition) {
   recognition = new SpeechRecognition();
   recognition.lang = "cs-CZ";
   recognition.continuous = false;
   recognition.interimResults = false;
 
   recognition.onstart = () => {
-    listening = true;
-    micButton.classList.add("active");
-    statusBox.textContent = "Naslouchám...";
+    status.textContent = "● Poslouchám...";
   };
 
   recognition.onresult = event => {
-    const result = event.results[0][0].transcript;
-    input.value = result;
+    const spokenText = event.results[0][0].transcript;
+    input.value = spokenText;
     sendMessage();
   };
 
   recognition.onerror = () => {
-    statusBox.textContent = "Nepodařilo se rozpoznat hlas.";
+    status.textContent = "● Mikrofon není dostupný";
   };
 
   recognition.onend = () => {
-    listening = false;
-    micButton.classList.remove("active");
-    if (statusBox.textContent === "Naslouchám...") {
-      statusBox.textContent = "Připravená naslouchat";
-    }
+    if (!isSending) status.textContent = "● EVA je připravena";
   };
 
-  micButton.onclick = () => {
-    if (listening) recognition.stop();
-    else {
-      try { recognition.start(); }
-      catch (error) { console.error(error); }
+  document.getElementById("micButton").addEventListener("click", () => {
+    try {
+      recognition.start();
+    } catch (error) {
+      status.textContent = "● Mikrofon se již používá";
     }
-  };
+  });
+} else {
+  document.getElementById("micButton").disabled = true;
+  document.getElementById("micButton").title =
+    "Hlasové rozpoznávání není v tomto prohlížeči podporováno";
 }
 
-setupVoice();
-renderChat();
 renderMemory();
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/service-worker.js").catch(console.error);
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js")
+      .catch(error => console.log("Service Worker:", error));
+  });
 }
 </script>
 </body>
