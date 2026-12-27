@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="cs">
 <head>
@@ -6,9 +7,7 @@
   <title>EVA AI</title>
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -141,14 +140,19 @@
       opacity: 0.5;
     }
 
-    #mic {
+    #mic, #clear {
       background: #263b60;
+    }
+
+    #clear {
+      padding: 9px 14px;
+      font-size: 12px;
+      margin: 0 12px 10px auto;
     }
   </style>
 </head>
 
 <body>
-
   <main class="app">
 
     <header>
@@ -158,11 +162,9 @@
       <div id="status">● Připravena</div>
     </header>
 
-    <div id="chat">
-      <div class="message eva">
-        Ahoj! Jsem EVA. Jak ti dnes mohu pomoci?
-      </div>
-    </div>
+    <div id="chat"></div>
+
+    <button id="clear" type="button">Vymazat historii</button>
 
     <form id="form">
       <input
@@ -184,8 +186,23 @@
     const status = document.getElementById("status");
     const mic = document.getElementById("mic");
     const send = document.getElementById("send");
+    const clear = document.getElementById("clear");
+
+    const STORAGE_KEY = "evaConversation";
 
     let conversation = [];
+
+    function saveConversation() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify(conversation)
+        );
+      } catch (error) {
+        console.error("Memory save error:", error);
+        status.textContent = "● Paměť není dostupná";
+      }
+    }
 
     function addMessage(text, kind) {
       const message = document.createElement("div");
@@ -193,6 +210,49 @@
       message.textContent = text;
       chat.appendChild(message);
       chat.scrollTop = chat.scrollHeight;
+    }
+
+    function renderHistory() {
+      chat.innerHTML = "";
+
+      if (conversation.length === 0) {
+        addMessage(
+          "Ahoj! Jsem EVA. Jak ti dnes mohu pomoci?",
+          "eva"
+        );
+        return;
+      }
+
+      conversation.forEach(item => {
+        addMessage(
+          item.content,
+          item.role === "user" ? "user" : "eva"
+        );
+      });
+    }
+
+    function loadConversation() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+
+        if (saved) {
+          const parsed = JSON.parse(saved);
+
+          if (Array.isArray(parsed)) {
+            conversation = parsed
+              .filter(item =>
+                item &&
+                ["user", "assistant"].includes(item.role) &&
+                typeof item.content === "string"
+              )
+              .slice(-20);
+          }
+        }
+      } catch (error) {
+        conversation = [];
+      }
+
+      renderHistory();
     }
 
     function speak(text) {
@@ -213,6 +273,8 @@
       send.disabled = true;
 
       try {
+        const previousMessages = conversation.slice(-20);
+
         const response = await fetch("/api/chat", {
           method: "POST",
           headers: {
@@ -220,7 +282,7 @@
           },
           body: JSON.stringify({
             message: text,
-            history: conversation
+            history: previousMessages
           })
         });
 
@@ -237,21 +299,24 @@
           { role: "assistant", content: reply }
         );
 
-        if (conversation.length > 20) {
-          conversation = conversation.slice(-20);
-        }
+        conversation = conversation.slice(-20);
+        saveConversation();
 
         addMessage(reply, "eva");
         speak(reply);
+
         status.textContent = "● Připravena";
 
       } catch (error) {
         console.error(error);
+
         addMessage(
           "Promiň, nepodařilo se mi připojit k AI. Zkus to prosím znovu.",
           "eva"
         );
+
         status.textContent = "● Chyba připojení";
+
       } finally {
         send.disabled = false;
         input.focus();
@@ -262,11 +327,34 @@
       e.preventDefault();
 
       const text = input.value.trim();
+
       if (!text || send.disabled) return;
 
       addMessage(text, "user");
       input.value = "";
+
       answer(text);
+    });
+
+    clear.addEventListener("click", function() {
+      if (!confirm("Opravdu chceš vymazat historii rozhovoru?")) {
+        return;
+      }
+
+      conversation = [];
+
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (error) {
+        console.error(error);
+      }
+
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+
+      renderHistory();
+      status.textContent = "● Historie vymazána";
     });
 
     const SpeechRecognition =
@@ -312,7 +400,8 @@
         status.textContent = "Hlasový vstup není podporován";
       });
     }
-  </script>
 
+    loadConversation();
+  </script>
 </body>
 </html>
