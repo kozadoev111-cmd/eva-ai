@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="cs">
 <head>
@@ -6,7 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#070d1c">
   <meta name="description" content="EVA AI – vaše osobní inteligentní asistentka">
-  <link rel="manifest" href="/manifest.json">
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="EVA AI">
+
   <title>EVA AI</title>
 
   <style>
@@ -53,19 +60,23 @@
       border-radius: 50%;
       margin: 8px auto 15px;
       background:
-        radial-gradient(circle at 35% 30%, #ffffff, #70c8ff 12%, #1767c7 38%, #07142e 72%);
-      box-shadow: 0 0 30px #1675dd, 0 0 70px #1260b8;
-      animation: pulse 3s infinite ease-in-out;
-      background-image:
         linear-gradient(#07142e55, #07142e55),
-        url("/ethereal-blue-orb-stockcake.jpg");
+        url("./ethereal-blue-orb-stockcake.jpg");
       background-size: cover;
       background-position: center;
+      box-shadow: 0 0 30px #1675dd, 0 0 70px #1260b8;
+      animation: pulse 3s infinite ease-in-out;
     }
 
     @keyframes pulse {
-      0%, 100% { transform: scale(1); box-shadow: 0 0 30px #1675dd; }
-      50% { transform: scale(1.05); box-shadow: 0 0 55px #168cff; }
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 30px #1675dd;
+      }
+      50% {
+        transform: scale(1.05);
+        box-shadow: 0 0 55px #168cff;
+      }
     }
 
     .status {
@@ -366,7 +377,6 @@ function speak(text) {
 
   window.speechSynthesis.cancel();
 
-  // Odkazy se zobrazí v chatu, ale nebudou se číst nahlas.
   const cleanText = text
     .replace(/https?:\/\/\S+/gi, "")
     .replace(/www\.\S+/gi, "")
@@ -410,7 +420,7 @@ async function sendMessage() {
   chat.scrollTop = chat.scrollHeight;
 
   try {
-    const response = await fetch("/api/chat", {
+    const response = await fetch("./api/chat", {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
@@ -439,7 +449,6 @@ async function sendMessage() {
       content: answer
     });
 
-    // V aktuální relaci si držíme historii rozhovoru.
     localStorage.setItem(CHAT_KEY, JSON.stringify(history));
 
     if (Array.isArray(data.memories)) {
@@ -490,9 +499,11 @@ document.getElementById("clearChatButton").addEventListener("click", () => {
   history = [];
   localStorage.setItem(CHAT_KEY, "[]");
   chat.innerHTML = "";
+
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
+
   status.textContent = "● Nový chat připraven";
 });
 
@@ -549,7 +560,7 @@ renderMemory();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/service-worker.js")
+    navigator.serviceWorker.register("./service-worker.js")
       .catch(error => console.log("Service Worker:", error));
   });
 }
