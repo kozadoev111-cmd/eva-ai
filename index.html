@@ -6,16 +6,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#070d1c">
   <meta name="description" content="EVA AI – vaše osobní inteligentní asistentka">
+
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
+
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="EVA AI">
+
   <title>EVA AI</title>
 
   <style>
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
@@ -27,7 +32,7 @@
 
     .app {
       width: 100%;
-      max-width: 720px;
+      max-width: 950px;
       margin: auto;
       min-height: 100vh;
       display: flex;
@@ -73,9 +78,14 @@
       width: 105px;
       height: 105px;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 28%,
-        #ffffff 0%, #c8f5ff 5%, #66d8ff 15%,
-        #168cff 34%, #0753a5 60%, #06132e 100%);
+      background:
+        radial-gradient(circle at 35% 28%,
+          #ffffff 0%,
+          #c8f5ff 5%,
+          #66d8ff 15%,
+          #168cff 34%,
+          #0753a5 60%,
+          #06132e 100%);
       box-shadow:
         inset -12px -12px 25px #02091e,
         inset 8px 8px 22px #d5faffaa,
@@ -138,21 +148,33 @@
     }
 
     @keyframes corePulse {
-      0%, 100% { transform: scale(.96); }
-      50% { transform: scale(1.09); }
+      0%, 100% {
+        transform: scale(.96);
+      }
+      50% {
+        transform: scale(1.09);
+      }
     }
 
     @keyframes ringRotate {
-      to { transform: rotate(360deg); }
+      to {
+        transform: rotate(360deg);
+      }
     }
 
     @keyframes ringReverse {
-      to { transform: rotate(-305deg); }
+      to {
+        transform: rotate(-305deg);
+      }
     }
 
     @keyframes particleFloat {
-      from { transform: rotate(0deg) scale(.94); }
-      to { transform: rotate(25deg) scale(1.08); }
+      from {
+        transform: rotate(0deg) scale(.94);
+      }
+      to {
+        transform: rotate(25deg) scale(1.08);
+      }
     }
 
     .orb.listening .orb-core {
@@ -160,21 +182,25 @@
       box-shadow: 0 0 35px #43eaff, 0 0 100px #168cff;
     }
 
-    .orb.listening .orb-ring { animation-duration: 2s; }
+    .orb.listening .orb-ring {
+      animation-duration: 2s;
+    }
 
-    .orb.thinking .orb-core { animation-duration: 1.5s; }
-    .orb.thinking .orb-ring { animation-duration: 1.5s; }
+    .orb.thinking .orb-core {
+      animation-duration: 1.5s;
+    }
+
+    .orb.thinking .orb-ring {
+      animation-duration: 1.5s;
+    }
 
     .orb.speaking .orb-core {
       animation-duration: .65s;
       box-shadow: 0 0 40px #8beaff, 0 0 110px #168cff;
     }
 
-    .orb.speaking .orb-ring { animation-duration: 1.2s; }
-
-    @media (max-width: 400px) {
-      .app { padding: 12px; }
-      .orb { transform: scale(.9); margin-bottom: 5px; }
+    .orb.speaking .orb-ring {
+      animation-duration: 1.2s;
     }
 
     .status {
@@ -184,16 +210,20 @@
       margin-bottom: 12px;
     }
 
+    /* MAIN CHAT WINDOW */
+
     #chat {
       flex: 1;
-      min-height: 300px;
-      height: 60vh;
-      max-height: 60vh;
+      width: 100%;
+      min-height: 450px;
+      height: 68vh;
+      max-height: 75vh;
       overflow-y: auto;
-      padding: 16px;
+      padding: 18px;
       border: 1px solid #1c3152;
-      border-radius: 16px;
+      border-radius: 18px;
       background: #0b1425;
+      scroll-behavior: smooth;
     }
 
     .message {
@@ -222,6 +252,8 @@
       color: #8bc8ff;
       margin-bottom: 5px;
     }
+
+    /* INPUT */
 
     .input-area {
       display: flex;
@@ -275,6 +307,8 @@
       font-size: 12px;
     }
 
+    /* MEMORY */
+
     .memory-box {
       margin-top: 14px;
       padding: 13px;
@@ -316,6 +350,38 @@
       font-size: 11px;
       padding: 15px 0 5px;
     }
+
+    /* MOBILE */
+
+    @media (max-width: 600px) {
+      .app {
+        padding: 12px;
+        max-width: 100%;
+      }
+
+      #chat {
+        min-height: 450px;
+        height: 68vh;
+        max-height: 75vh;
+      }
+
+      .orb {
+        transform: scale(.9);
+        margin-bottom: 5px;
+      }
+
+      .message {
+        font-size: 14px;
+      }
+
+      input {
+        padding: 12px;
+      }
+
+      button {
+        padding: 11px 12px;
+      }
+    }
   </style>
 </head>
 
@@ -341,7 +407,11 @@
 
   <div class="input-area">
     <button class="mic" id="micButton" title="Mikrofon">🎙️</button>
-    <input id="messageInput" placeholder="Napište nebo řekněte něco..." autocomplete="off">
+    <input
+      id="messageInput"
+      placeholder="Napište nebo řekněte něco..."
+      autocomplete="off"
+    >
     <button id="sendButton">Odeslat</button>
   </div>
 
@@ -357,6 +427,7 @@
   </div>
 
   <footer>EVA AI · Samostatný projekt</footer>
+
 </div>
 
 <script>
@@ -369,15 +440,25 @@ let recognition = null;
 let isSending = false;
 
 try {
-  const savedHistory = JSON.parse(localStorage.getItem(CHAT_KEY) || "[]");
-  history = Array.isArray(savedHistory) ? savedHistory : [];
+  const savedHistory = JSON.parse(
+    localStorage.getItem(CHAT_KEY) || "[]"
+  );
+
+  history = Array.isArray(savedHistory)
+    ? savedHistory
+    : [];
 } catch {
   history = [];
 }
 
 try {
-  const savedMemories = JSON.parse(localStorage.getItem(MEMORY_KEY) || "[]");
-  memories = Array.isArray(savedMemories) ? savedMemories : [];
+  const savedMemories = JSON.parse(
+    localStorage.getItem(MEMORY_KEY) || "[]"
+  );
+
+  memories = Array.isArray(savedMemories)
+    ? savedMemories
+    : [];
 } catch {
   memories = [];
 }
@@ -389,16 +470,29 @@ const status = document.getElementById("status");
 const evaOrb = document.getElementById("evaOrb");
 
 function setEvaState(state) {
-  evaOrb.classList.remove("listening", "thinking", "speaking");
-  if (state !== "idle") evaOrb.classList.add(state);
+  evaOrb.classList.remove(
+    "listening",
+    "thinking",
+    "speaking"
+  );
+
+  if (state !== "idle") {
+    evaOrb.classList.add(state);
+  }
 }
 
 function saveHistory() {
-  localStorage.setItem(CHAT_KEY, JSON.stringify(history));
+  localStorage.setItem(
+    CHAT_KEY,
+    JSON.stringify(history)
+  );
 }
 
 function saveMemory() {
-  localStorage.setItem(MEMORY_KEY, JSON.stringify(memories));
+  localStorage.setItem(
+    MEMORY_KEY,
+    JSON.stringify(memories)
+  );
 }
 
 function renderMemory() {
@@ -413,10 +507,13 @@ function renderMemory() {
   memories.forEach((memory, index) => {
     const item = document.createElement("div");
     item.className = "memory-item";
-    item.append(document.createTextNode("• " + memory));
+    item.append(
+      document.createTextNode("• " + memory)
+    );
 
     const remove = document.createElement("button");
     remove.textContent = "Smazat";
+
     remove.onclick = () => {
       memories.splice(index, 1);
       saveMemory();
@@ -431,7 +528,9 @@ function renderMemory() {
 
 function addMessage(role, text, save = true) {
   const message = document.createElement("div");
-  message.className = "message " + (role === "user" ? "user" : "eva");
+
+  message.className =
+    "message " + (role === "user" ? "user" : "eva");
 
   const name = document.createElement("strong");
   name.textContent = role === "user" ? "TY" : "EVA";
@@ -444,18 +543,28 @@ function addMessage(role, text, save = true) {
   chat.scrollTop = chat.scrollHeight;
 
   if (save) {
-    history.push({ role, content: text });
+    history.push({
+      role,
+      content: text
+    });
+
     saveHistory();
   }
 }
 
 function restoreChat() {
   chat.innerHTML = "";
+
   history.forEach(item => {
     if (item && typeof item.content === "string") {
-      addMessage(item.role === "user" ? "user" : "assistant", item.content, false);
+      addMessage(
+        item.role === "user" ? "user" : "assistant",
+        item.content,
+        false
+      );
     }
   });
+
   chat.scrollTop = chat.scrollHeight;
 }
 
@@ -468,6 +577,7 @@ function addAutomaticMemories(items) {
     if (typeof item !== "string") return;
 
     const memory = item.trim();
+
     if (!memory || memory.length > 300) return;
 
     const exists = memories.some(
@@ -481,7 +591,6 @@ function addAutomaticMemories(items) {
   });
 
   if (changed) {
-    // Omezíme velikost paměti, aby se zbytečně nenafukovala.
     memories = memories.slice(-100);
     saveMemory();
     renderMemory();
@@ -502,6 +611,7 @@ function speak(text) {
   if (!cleanText) return;
 
   const utterance = new SpeechSynthesisUtterance(cleanText);
+
   utterance.lang = "cs-CZ";
   utterance.rate = 1;
   utterance.pitch = 1;
@@ -516,6 +626,7 @@ function speak(text) {
 
 async function sendMessage() {
   const message = input.value.trim();
+
   if (!message || isSending) return;
 
   isSending = true;
@@ -532,13 +643,16 @@ async function sendMessage() {
   const typing = document.createElement("div");
   typing.className = "typing";
   typing.textContent = "EVA píše...";
+
   chat.appendChild(typing);
   chat.scrollTop = chat.scrollHeight;
 
   try {
     const response = await fetch("./api/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json"
+      },
       body: JSON.stringify({
         message,
         history: previousHistory,
@@ -547,13 +661,18 @@ async function sendMessage() {
     });
 
     const data = await response.json();
+
     typing.remove();
 
     if (!response.ok) {
-      throw new Error(data.error || data.message || "Chyba serveru");
+      throw new Error(
+        data.error || data.message || "Chyba serveru"
+      );
     }
 
-    const answer = data.answer || data.reply ||
+    const answer =
+      data.answer ||
+      data.reply ||
       "Omlouvám se, nepodařilo se mi vytvořit odpověď.";
 
     addMessage("assistant", answer);
@@ -564,7 +683,12 @@ async function sendMessage() {
 
   } catch (error) {
     typing.remove();
-    addMessage("assistant", "Omlouvám se, nastala chyba: " + error.message);
+
+    addMessage(
+      "assistant",
+      "Omlouvám se, nastala chyba: " + error.message
+    );
+
     status.textContent = "● Problém s připojením";
     setEvaState("idle");
 
@@ -578,38 +702,55 @@ async function sendMessage() {
 sendButton.addEventListener("click", sendMessage);
 
 input.addEventListener("keydown", event => {
-  if (event.key === "Enter") sendMessage();
+  if (event.key === "Enter") {
+    sendMessage();
+  }
 });
 
-document.getElementById("stopButton").addEventListener("click", () => {
-  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-  setEvaState("idle");
-});
+document
+  .getElementById("stopButton")
+  .addEventListener("click", () => {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
 
-document.getElementById("clearChatButton").addEventListener("click", () => {
-  history = [];
-  saveHistory();
-  chat.innerHTML = "";
+    setEvaState("idle");
+  });
 
-  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+document
+  .getElementById("clearChatButton")
+  .addEventListener("click", () => {
+    history = [];
+    saveHistory();
+    chat.innerHTML = "";
 
-  setEvaState("idle");
-  status.textContent = "● Nový chat připraven";
-});
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
 
-document.getElementById("clearMemoryButton").addEventListener("click", () => {
-  if (!confirm("Opravdu chceš smazat veškerou paměť EVA?")) return;
+    setEvaState("idle");
+    status.textContent = "● Nový chat připraven";
+  });
 
-  memories = [];
-  saveMemory();
-  renderMemory();
-});
+document
+  .getElementById("clearMemoryButton")
+  .addEventListener("click", () => {
+    if (!confirm("Opravdu chceš smazat veškerou paměť EVA?")) {
+      return;
+    }
+
+    memories = [];
+    saveMemory();
+    renderMemory();
+  });
 
 const SpeechRecognition =
-  window.SpeechRecognition || window.webkitSpeechRecognition;
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
 
 if (SpeechRecognition) {
   recognition = new SpeechRecognition();
+
   recognition.lang = "cs-CZ";
   recognition.continuous = false;
   recognition.interimResults = false;
@@ -636,15 +777,19 @@ if (SpeechRecognition) {
     }
   };
 
-  document.getElementById("micButton").addEventListener("click", () => {
-    try {
-      recognition.start();
-    } catch {
-      status.textContent = "● Mikrofon se již používá";
-    }
-  });
+  document
+    .getElementById("micButton")
+    .addEventListener("click", () => {
+      try {
+        recognition.start();
+      } catch {
+        status.textContent = "● Mikrofon se již používá";
+      }
+    });
+
 } else {
   document.getElementById("micButton").disabled = true;
+
   document.getElementById("micButton").title =
     "Hlasové rozpoznávání není v tomto prohlížeči podporováno";
 }
