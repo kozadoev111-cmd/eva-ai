@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="cs">
 <head>
@@ -434,6 +433,8 @@
 const CHAT_KEY = "evaConversation";
 const MEMORY_KEY = "evaMemory";
 
+const API_URL = "https://eva-ai-pi.vercel.app/api/chat";
+
 let history = [];
 let memories = [];
 let recognition = null;
@@ -648,7 +649,7 @@ async function sendMessage() {
   chat.scrollTop = chat.scrollHeight;
 
   try {
-    const response = await fetch("./api/chat", {
+    const response = await fetch(API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
@@ -659,6 +660,14 @@ async function sendMessage() {
         memories
       })
     });
+
+    const contentType = response.headers.get("content-type") || "";
+
+    if (!contentType.includes("application/json")) {
+      throw new Error(
+        "Server vrátil HTML místo JSON. Zkontrolujte Vercel API."
+      );
+    }
 
     const data = await response.json();
 
