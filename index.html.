@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EVA AI</title>
+<style>
+body {
+  margin: 0;
+  background: #101522;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+}
+.app {
+  width: 100%;
+  max-width: 500px;
+  padding: 24px;
+  box-sizing: border-box;
+}
+h1 { color: #9dbaff; font-size: 34px; }
+.sub { color: #9aa8c2; }
+.chat {
+  margin-top: 30px;
+  min-height: 300px;
+}
+.msg {
+  padding: 14px;
+  border-radius: 14px;
+  margin: 12px 0;
+  line-height: 1.5;
+  background: #202b40;
+}
+.user { background: #30466b; }
+form { display: flex; gap: 8px; }
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 12px;
+  border: 0;
+  font-size: 16px;
+}
+button {
+  border: 0;
+  border-radius: 12px;
+  padding: 14px;
+  background: #779eff;
+  color: #101522;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>✦ EVA AI</h1>
+  <div class="sub">Tvá osobní AI asistentka</div>
+  <div class="chat" id="chat">
+    <div class="msg">
+      Ahoj! Já jsem EVA. Těší mě!
+      Zatím se učím. Brzy si spolu budeme
+      povídat česky hlasem.
+    </div>
+  </div>
+  <form id="form">
+    <input id="message" placeholder="Napiš mi..." autocomplete="off">
+    <button>Odeslat</button>
+  </form>
+</div>
+<script>
+const form = document.getElementById("form");
+const input = document.getElementById("message");
+const chat = document.getElementById("chat");
+
+form.addEventListener("submit", function(e) {
+  e.preventDefault();
+  const value = input.value.trim();
+  if (!value) return;
+
+  const user = document.createElement("div");
+  user.className = "msg user";
+  user.textContent = value;
+  chat.appendChild(user);
+
+  const answer = document.createElement("div");
+  answer.className = "msg";
+  answer.textContent =
+    "Rozumím! Moje AI mysl se právě připravuje. Brzy ti odpovím skutečně inteligentně.";
+  chat.appendChild(answer);
+
+  input.value = "";
+  chat.scrollTop = chat.scrollHeight;
+});
+</script>
+</body>
+</html>
