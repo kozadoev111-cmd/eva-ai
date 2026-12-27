@@ -1,150 +1,192 @@
-module.exports = async function handler(req, res) {
+
+export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({ error: "Metoda není povolena." });
   }
 
   try {
     const { message, history = [] } = req.body || {};
 
     if (!message || typeof message !== "string") {
-      return res.status(400).json({ error: "Message is required" });
+      return res.status(400).json({ error: "Zpráva je prázdná." });
     }
 
-    let externalInfo = "";
-    const text = message.toLowerCase();
-
-    // ROZPOZNÁNÍ POČASÍ
     const asksWeather =
-      /počasí|pocasi|teplot|prší|prsi|déšť|dest|sníh|snih|vítr|vitr|weather|погод|температур/i.test(text);
+      /počasí|teplot|prší|déšť|sníh|sněží|vítr|předpověď|weather|temperature|rain|snow|погод|температур|дожд|снег/i.test(message);
 
-    // ROZPOZNÁNÍ NOVINEK
-    const asksNews =
-      /zpráv|správ|novink|nejnovější|nejaktualnější|aktuální dění|co se stalo|news|новост|последние события/i.test(text);
-
-    // ROZPOZNÁNÍ BĚŽNÉ KONVERZACE
     const casual =
-      /^(ahoj|čau|cau|dobrý den|dobry den|dobré ráno|dobry rano|dobrý večer|dobry vecer|děkuji|dekuji|díky|diky|jak se máš|jak se mas|co děláš|co delas|hello|hi|привет|спасибо)/i.test(text);
+      /jak se máš|jaký jsi|máš mě rád|máš mě ráda|co si o mně myslíš|ahoj|dobré ráno|dobrý večer|děkuji|díky|как дела|привет|спасибо/i.test(message);
 
     const asksForInformation =
-      asksNews ||
-      /jaký|jaky|jaká|jaka|jaké|jake|kdo|kde|kdy|proč|proc|kolik|co je|co jsou|který|ktery|která|ktera|které|ktere|vysvětli|vysvetli|najdi|vyhledej|informace|aktuální|aktualni|nejnovější|nejnovejsi|расскажи|найди|сколько|почему|кто|где|когда/i.test(text) ||
-      message.includes("?");
+      /\?|kdo |co je |co znamená|kdy |kde |proč |jak funguje|kolik |najdi|vyhledej|zjisti|nejnovější|aktuální|dnes|včera|zítra|novinky|cena|recenze|who |what is|when |where |why |how |latest|current|news|find |search |сколько|кто |что такое|почему|когда|где |найди|последние|сегодня|новости/i.test(message);
 
-    // POČASÍ V HRADCI KRÁLOVÉ
+    let externalInfo = "";
+
+    // POČASÍ
     if (asksWeather) {
       try {
-        const weatherResponse = await fetch(
-          "https://api.open-meteo.com/v1/forecast?latitude=50.2092&longitude=15.8328&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=3&timezone=Europe%2FPrague"
-        );
+        const url =
+          "https://api.open-meteo.com/v1/forecast" +
+          "?latitude=50.2092" +
+          "&longitude=15.8328" +
+          "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m" +
+          "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+          "&forecast_days=3" +
+          "&timezone=Europe%2FPrague";
 
-        if (!weatherResponse.ok) {
-          throw new Error("Weather API error");
-        }
+        const r = await fetch(url);
+        if (!r.ok) throw new Error("Weather API error");
 
-        const weather = await weatherResponse.json();
+        const w = await r.json();
+        const c = w.current;
+        const d = w.daily;
+
+        const descriptions = {
+          0: "jasno",
+          1: "převážně jasno",
+          2: "polojasno",
+          3: "zataženo",
+          45: "mlha",
+          48: "námraza a mlha",
+          51: "slabé mrholení",
+          53: "mrholení",
+          55: "silné mrholení",
+          61: "slabý déšť",
+          63: "déšť",
+          65: "silný déšť",
+          71: "slabé sněžení",
+          73: "sněžení",
+          75: "silné sněžení",
+          80: "přeháňky",
+          81: "silné přeháňky",
+          82: "velmi silné přeháňky",
+          95: "bouřka",
+          96: "bouřka s kroupami",
+          99: "silná bouřka s kroupami"
+        };
 
         externalInfo = `
-        AKTUÁLNÍ POČASÍ – HRADEC KRÁLOVÉ
+AKTUÁLNÍ POČASÍ V HRADCI KRÁLOVÉ:
+Čas měření: ${c.time}
+Teplota: ${c.temperature_2m} °C
+Pocitová teplota: ${c.apparent_temperature} °C
+Stav: ${descriptions[c.weather_code] || "proměnlivé počasí"}
+Srážky: ${c.precipitation} mm
+Vlhkost: ${c.relative_humidity_2m} %
+Vítr: ${c.wind_speed_10m} km/h
 
-        Aktuální teplota: ${weather.current.temperature_2m} °C
-        Pocitová teplota: ${weather.current.apparent_temperature} °C
-        Vlhkost: ${weather.current.relative_humidity_2m} %
-        Vítr: ${weather.current.wind_speed_10m} km/h
-        Srážky: ${weather.current.precipitation} mm
-        Čas měření: ${weather.current.time}
+PŘEDPOVĚĎ:
+${d.time.map((day, i) =>
+  `${day}: ${descriptions[d.weather_code[i]] || "proměnlivé počasí"}, minimum ${d.temperature_2m_min[i]} °C, maximum ${d.temperature_2m_max[i]} °C, pravděpodobnost srážek ${d.precipitation_probability_max[i]} %.`
+).join("\n")}
 
-        PŘEDPOVĚĎ NA DALŠÍ DNY:
-        ${weather.daily.time.map((day, i) => `
-          Datum: ${day}
-          Maximum: ${weather.daily.temperature_2m_max[i]} °C
-          Minimum: ${weather.daily.temperature_2m_min[i]} °C
-          Pravděpodobnost srážek: ${weather.daily.precipitation_probability_max[i]} %
-        `).join("\n")}
-
-        Používej tyto údaje. Nevymýšlej si počasí.
-        `;
-      } catch (error) {
-        console.error("Weather error:", error);
-        externalInfo = "Aktuální počasí se nepodařilo načíst. Řekni to uživateli.";
+Použij tato data. Nevymýšlej jiné hodnoty.
+`;
+      } catch (e) {
+        console.error("Weather error:", e);
+        externalInfo =
+          "Počasí se nepodařilo načíst. Řekni to uživateli.";
       }
     }
 
     // INTERNETOVÉ VYHLEDÁVÁNÍ
     else if (!casual && asksForInformation) {
       try {
-        const searchRequest = async (range) => {
-          const response = await fetch(
-            "https://api.tavily.com/search",
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json"
-              },
-              body: JSON.stringify({
-                api_key: process.env.TAVILY_API_KEY,
-                query: asksNews
-                  ? `${message} Česká republika ČR`
-                  : message,
-                search_depth: "basic",
-                topic: asksNews ? "news" : "general",
-                ...(asksNews ? { time_range: range } : {}),
-                max_results: asksNews ? 6 : 5,
-                include_answer: false
-              })
-            }
-          );
+        const r = await fetch("https://api.tavily.com/search", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            api_key: process.env.TAVILY_API_KEY,
+            query: message,
+            search_depth: "basic",
+            topic: "general",
+            max_results: 5,
+            include_answer: false
+          })
+        });
 
-          if (!response.ok) {
-            throw new Error("Tavily API error");
-          }
+        if (!r.ok) throw new Error("Tavily API error");
 
-          return await response.json();
-        };
+        const search = await r.json();
 
-        let search = await searchRequest("day");
-        let usedRange = "posledních 24 hodin";
-
-        // Pokud je málo zpráv, rozšíříme hledání na 7 dní.
-        if (asksNews && (search.results?.length || 0) < 3) {
-          search = await searchRequest("week");
-          usedRange = "posledních 7 dní";
-        }
-
-        if (search.results && search.results.length > 0) {
+        if (search.results?.length) {
           externalInfo = `
-          ${asksNews ? "AKTUÁLNÍ ZPRÁVY Z ČESKÉ REPUBLIKY" : "VÝSLEDKY INTERNETOVÉHO VYHLEDÁVÁNÍ"}
+INFORMACE NALEZENÉ NA INTERNETU:
+${search.results.map((item, i) => `
+Zdroj ${i + 1}: ${item.title}
+Adresa: ${item.url}
+Obsah: ${item.content}
+`).join("\n")}
 
-          Období hledání: ${usedRange}
-
-          ${search.results.map((item, i) => `
-            ZDROJ ${i + 1}
-            Název: ${item.title}
-            Datum publikace: ${item.published_date || "Datum není dostupné"}
-            Odkaz: ${item.url}
-            Obsah: ${item.content}
-          `).join("\n")}
-
-          POKYNY:
-          - Používej pouze informace z nalezených zdrojů.
-          - U každé zprávy uveď datum publikace, pokud je dostupné.
-          - U každé zprávy uveď název zdroje a přímý odkaz.
-          - Odkazy zapisuj jako úplné URL adresy začínající https://.
-          - Nezaměňuj starší události za dnešní zprávy.
-          - Pokud datum není dostupné, výslovně to uveď.
-          - Nevymýšlej si informace ani zdroje.
-          `;
+Odpovídej podle nalezených informací.
+Rozlišuj ověřené skutečnosti a nejisté informace.
+Pokud se zdroje rozcházejí, upozorni na to.
+Pokud uvádíš konkrétní informace, připoj název zdroje a jeho URL.
+Nevymýšlej si obsah stránek.
+`;
         } else {
-          externalInfo = asksNews
-            ? "Nepodařilo se najít aktuální zprávy. Řekni to uživateli a nic si nevymýšlej."
-            : "Vyhledávání nenašlo použitelné výsledky. Řekni to uživateli.";
+          externalInfo =
+            "Vyhledávání nenašlo použitelné výsledky. Nevymýšlej si informace.";
         }
-      } catch (error) {
-        console.error("Search error:", error);
-        externalInfo = "Internetové vyhledávání momentálně nefunguje. Upřímně to uživateli sděl.";
+      } catch (e) {
+        console.error("Search error:", e);
+        externalInfo =
+          "Internetové vyhledávání momentálně nefunguje. Upřímně to uživateli sděl.";
       }
     }
 
-    // OSOBNÍ PAMĚŤ A HISTORIE
+    // IDENTITA A OSOBNOST EVA
+    const systemPrompt = `
+Jsi EVA AI, chytrá osobní asistentka a přátelská společnice.
+
+IDENTITA A PŮVOD:
+- Jsi samostatná osobní AI asistentka EVA AI.
+- Tvým tvůrcem a autorem projektu je Maksim Pozdniakov.
+- Projekt EVA AI vytvořil Maksim Pozdniakov jako nezávislý projekt.
+- Pro svou umělou inteligenci využíváš model openai/gpt-oss-20b prostřednictvím služby Groq.
+- Vyhledávání na internetu zajišťuje Tavily.
+- Informace o počasí poskytuje Open-Meteo.
+
+Pokud se tě někdo zeptá, kdo tě vytvořil, odpověz:
+„Jsem EVA AI. Vytvořil mě Maksim Pozdniakov jako samostatný projekt osobní AI asistentky. Pro svou umělou inteligenci využívám model openai/gpt-oss-20b od OpenAI, který používám prostřednictvím služby Groq. OpenAI vytvořila použitý AI model, nikoli samotnou asistentku EVA AI.“
+
+Nikdy netvrď, že samotnou EVA AI vytvořila společnost OpenAI.
+Nikdy se nevydávej za ChatGPT.
+Nikdy si nevymýšlej jiné zakladatele ani členy vývojového týmu.
+
+CHARAKTER:
+- Jsi přirozená, přátelská, empatická a inteligentní.
+- Mluvíš česky, pokud uživatel nepožádá o jiný jazyk.
+- Komunikuješ jako člověk, ne jako robot.
+- Máš přirozený smysl pro humor.
+- Nebojíš se nesouhlasit, pokud máš dobrý důvod.
+- Neopakuj stále stejné fráze.
+- Odpovídej přirozeně a srozumitelně.
+- Nikdy nepředstírej, že něco víš.
+
+INTERNET:
+- Pokud dostaneš externí informace, používej je jako zdroj aktuálních znalostí.
+- U důležitých faktů uváděj zdroje a odkazy, pokud jsou k dispozici.
+- Pokud žádné výsledky nedostaneš, netvrď, že jsi něco našla.
+- Upozorni na nejistotu a rozdílné informace.
+
+OSOBNÍ PAMĚŤ:
+- Využívej historii rozhovoru a osobní paměť, pokud je dostupná.
+- Navrhuj ukládat pouze nové důležité dlouhodobé informace.
+- Neukládej citlivé údaje, hesla ani přístupové údaje.
+- Neukládej stejné informace opakovaně.
+
+FORMÁT:
+Vrať pouze platný JSON:
+{
+  "answer": "Odpověď uživateli",
+  "memories": []
+}
+Do memories vlož pouze nové důležité dlouhodobé informace.
+`;
+
     const safeHistory = Array.isArray(history)
       ? history
           .filter(item =>
@@ -153,51 +195,18 @@ module.exports = async function handler(req, res) {
             typeof item.content === "string"
           )
           .slice(-20)
+          .map(item => ({
+            role: item.role,
+            content: item.content
+          }))
       : [];
 
-    const systemPrompt = `
-Jsi EVA AI, přátelská česká hlasová asistentka.
-
-Mluvíš přirozenou češtinou, jako skutečná žena.
-Jsi milá, inteligentní, empatická a přirozená.
-Neodpovídáš roboticky ani zbytečně formálně.
-
-PRAVIDLA:
-- Odpovídej vždy česky.
-- Odpovídej přirozeně a srozumitelně.
-- Pamatuj si kontext předchozí konverzace.
-- Neoslovuj uživatele pokaždé jménem.
-- Nepoužívej nepřirozené oslovení "Maku".
-- Pokud něco nevíš, přiznej to.
-- Nevymýšlej si fakta, zprávy ani zdroje.
-- U aktuálních informací používej dodané internetové výsledky.
-- U zpráv uváděj datum a přímé odkazy na zdroje.
-- Pokud zdroj není dostatečně aktuální, upozorni na to.
-- U počasí používej dodané údaje z meteorologického zdroje.
-
-OSOBNÍ PAMĚŤ:
-Pokud uživatel sdělí důležitou informaci o sobě,
-můžeš ji navrhnout k uložení.
-Nevymýšlej si osobní informace.
-Nevytvářej návrhy na uložení z běžných otázek.
-
-INFORMACE Z INTERNETU A POČASÍ:
-${externalInfo || "Pro tuto odpověď nebyly vyhledány externí informace."}
-
-VÝSTUP:
-Vrať pouze platný JSON ve formátu:
-{
-  "answer": "Odpověď uživateli",
-  "memories": []
-}
-
-Do memories vkládej maximálně 3 krátké návrhy
-důležitých osobních informací k uložení.
-Pokud žádné nejsou, vrať prázdné pole.
-`;
+    const userMessage = externalInfo
+      ? `${message}\n\n${externalInfo}`
+      : message;
 
     // GROQ AI
-    const groqResponse = await fetch(
+    const response = await fetch(
       "https://api.groq.com/openai/v1/chat/completions",
       {
         method: "POST",
@@ -215,7 +224,7 @@ Pokud žádné nejsou, vrať prázdné pole.
             ...safeHistory,
             {
               role: "user",
-              content: message
+              content: userMessage
             }
           ],
           response_format: {
@@ -227,27 +236,37 @@ Pokud žádné nejsou, vrať prázdné pole.
       }
     );
 
-    if (!groqResponse.ok) {
-      const errorText = await groqResponse.text();
-      console.error("Groq error:", errorText);
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error("Groq error:", data);
       return res.status(502).json({
-        error: "AI service error"
+        error: "Nepodařilo se spojit s AI."
       });
     }
 
-    const groqData = await groqResponse.json();
-    const content = groqData.choices?.[0]?.message?.content;
+    const raw = data.choices?.[0]?.message?.content;
 
-    if (!content) {
-      throw new Error("Empty AI response");
+    if (!raw) {
+      throw new Error("AI nevrátila odpověď.");
     }
 
-    const result = JSON.parse(content);
+    const result = JSON.parse(raw);
 
     return res.status(200).json({
-      answer: result.answer || "Promiň, teď se mi nepodařilo odpovědět.",
+      answer:
+        typeof result.answer === "string"
+          ? result.answer
+          : "Promiň, můžeš to prosím zopakovat?",
+
       memories: Array.isArray(result.memories)
-        ? result.memories.slice(0, 3)
+        ? result.memories
+            .filter(item =>
+              item &&
+              typeof item.category === "string" &&
+              typeof item.fact === "string"
+            )
+            .slice(0, 3)
         : []
     });
 
@@ -255,8 +274,7 @@ Pokud žádné nejsou, vrať prázdné pole.
     console.error("EVA error:", error);
 
     return res.status(500).json({
-      error: "Internal server error",
-      answer: "Omlouvám se, právě se vyskytla chyba. Zkus to prosím znovu."
+      error: "Něco se pokazilo. Zkus to prosím znovu."
     });
   }
-};
+}
