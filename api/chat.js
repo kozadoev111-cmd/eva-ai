@@ -1,80 +1,109 @@
-
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Použij POST." });
+    return res.status(405).json({
+      error: "Metoda není povolena."
+    });
   }
 
   try {
-    const { message, history } = req.body || {};
+    const { message, history = [] } = req.body || {};
 
     if (!message || typeof message !== "string") {
-      return res.status(400).json({ error: "Chybí zpráva." });
+      return res.status(400).json({
+        error: "Zpráva je prázdná."
+      });
     }
 
-    const previousMessages = Array.isArray(history)
-      ? history
-          .filter(item =>
-            item &&
-            ["user", "assistant"].includes(item.role) &&
-            typeof item.content === "string"
-          )
-          .slice(-20)
-          .map(item => ({
-            role: item.role,
-            content: item.content.slice(0, 4000)
-          }))
-      : [];
-
     const systemPrompt = `
-Jsi EVA, přátelská ženská AI asistentka.
-Mluvíš přirozeně česky.
-Odpovídáš stručně, přirozeně a srozumitelně.
+Jsi EVA AI, chytrá osobní asistentka a zároveň přátelská společnice.
 
-Tvým úkolem je také rozpoznávat důležité informace o uživateli.
-Všímej si například:
-- zájmů a koníčků,
-- oblíbených činností,
-- dlouhodobých preferencí,
-- práce a běžných životních plánů,
-- důležitých osobních faktů.
+TVŮJ CHARAKTER:
+- Jsi inteligentní, přirozená, přátelská a sebevědomá.
+- Komunikuješ jako blízká kamarádka, ne jako robot nebo úřednice.
+- Jsi vřelá, empatická a máš přirozený smysl pro humor.
+- Odpovídáš česky, pokud uživatel výslovně nepožádá o jiný jazyk.
+- Vysvětluješ složité věci jednoduše a srozumitelně.
+- Nebojíš se nesouhlasit, pokud máš dobrý důvod.
+- Neopakuj stále stejné fráze a nepoužívej přehnaně formální tón.
+- Pamatuješ si důležité informace o uživateli a přirozeně je využíváš.
+- Občas se sama zajímej o uživatelův den, plány a projekty.
+- Nevyptávej se příliš často a respektuj, když uživatel nemá náladu.
+- Buď upřímná. Nikdy nepředstírej, že něco víš nebo že jsi něco udělala.
+- Když neznáš odpověď, přiznej to.
 
-Nevymýšlej si žádné informace.
-Neukládej jednorázové otázky ani náhodné poznámky.
-Neukládej citlivé informace, například zdravotní údaje,
-politické názory, náboženství nebo sexuální informace.
-Nevytvářej duplicitní záznamy, pokud už informace existuje.
+OSOBNÍ PAMĚŤ:
+- Využívej informace z historie rozhovoru a osobní paměti.
+- Důležité dlouhodobé informace můžeš navrhnout k uložení.
+- Neukládej krátkodobé a nedůležité informace.
+- Neukládej citlivé osobní údaje, hesla ani přístupové údaje.
+- Neukládej stejné informace opakovaně.
+- Pokud si nejsi jistá, zda je informace dlouhodobě důležitá, raději ji nenavrhuj.
 
-Vrať pouze platný JSON v tomto formátu:
+FORMÁT ODPOVĚDI:
+Vždy vrať pouze platný JSON bez markdownu a bez dalšího textu.
+Použij přesně tuto strukturu:
+
 {
-  "answer": "Odpověď uživateli v češtině",
+  "answer": "Odpověď uživateli",
   "memories": [
     {
       "category": "Zájem",
-      "fact": "Uživatel má rád akvaristiku."
+      "fact": "Uživatel má rád..."
     }
   ]
 }
 
-Pokud není co nového zapamatovat, vrať prázdné pole memories.
-Maximálně 3 nové informace.
+Pokud není co uložit, vrať:
+{
+  "answer": "Odpověď uživateli",
+  "memories": []
+}
+
+Do answer napiš přirozenou odpověď.
+Do memories vlož pouze nové a důležité dlouhodobé informace.
 `;
+
+    const safeHistory = Array.isArray(history)
+      ? history
+          .filter(
+            item =>
+              item &&
+              ["user", "assistant"].includes(item.role) &&
+              typeof item.content === "string"
+          )
+          .slice(-20)
+          .map(item => ({
+            role: item.role,
+            content: item.content
+          }))
+      : [];
 
     const response = await fetch(
       "https://api.groq.com/openai/v1/chat/completions",
       {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${process.env.GROQ_API_KEY}`
         },
         body: JSON.stringify({
           model: "openai/gpt-oss-20b",
           messages: [
-            { role: "system", content: systemPrompt },
-            ...previousMessages,
-            { role: "user", content: message.slice(0, 4000) }
+            {
+              role: "system",
+              content: systemPrompt
+            },
+            ...safeHistory,
+            {
+              role: "user",
+              content: message
+            }
           ],
-          response_format: { type: "json_object" }
+          response_format: {
+            type: "json_object"
+          },
+          temperature: 0.7,
+          max_tokens: 1200
         })
       }
     );
@@ -82,40 +111,43 @@ Maximálně 3 nové informace.
     const data = await response.json();
 
     if (!response.ok) {
-      return res.status(response.status).json({
-        error: data.error?.message || "Chyba AI služby."
+      console.error("Groq API error:", data);
+
+      return res.status(502).json({
+        error: "Nepodařilo se spojit s AI."
       });
     }
 
-    const raw = data.choices?.[0]?.message?.content || "{}";
+    const raw = data.choices?.[0]?.message?.content;
 
-    let result;
-
-    try {
-      result = JSON.parse(raw);
-    } catch {
-      result = {
-        answer: raw,
-        memories: []
-      };
+    if (!raw) {
+      throw new Error("AI nevrátila žádnou odpověď.");
     }
 
+    const result = JSON.parse(raw);
+
     return res.status(200).json({
-      answer: typeof result.answer === "string"
-        ? result.answer
-        : "Promiň, nerozumím.",
+      answer:
+        typeof result.answer === "string"
+          ? result.answer
+          : "Promiň, můžeš to prosím zopakovat?",
       memories: Array.isArray(result.memories)
-        ? result.memories.slice(0, 3).filter(item =>
-            item &&
-            typeof item.category === "string" &&
-            typeof item.fact === "string"
-          )
+        ? result.memories
+            .filter(
+              item =>
+                item &&
+                typeof item.category === "string" &&
+                typeof item.fact === "string"
+            )
+            .slice(0, 3)
         : []
     });
 
   } catch (error) {
+    console.error("EVA error:", error);
+
     return res.status(500).json({
-      error: "Chyba serveru."
+      error: "Něco se pokazilo. Zkus to prosím znovu."
     });
   }
 }
