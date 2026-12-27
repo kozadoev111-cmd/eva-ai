@@ -1,280 +1,290 @@
+// api/chat.js
+
+const MODEL = "openai/gpt-oss-120b";
+
+const SYSTEM_PROMPT = `
+Jsi EVA AI, česká osobní AI asistentka.
+Tvým tvůrcem a autorem projektu je Maksim Pozdniakov.
+Jsi samostatný projekt. OpenAI vytvořilo použitý jazykový model, nikoli aplikaci EVA AI.
+
+JAZYK A STYL:
+- Odpovídej přirozenou, správnou češtinou.
+- Buď přátelská, chytrá, klidná a lidská.
+- Mluv jako osobní asistentka, ne jako úřední chatbot.
+- Odpovídej přímo a srozumitelně.
+- U složitých témat vysvětluj postupně a uváděj příklady.
+- Pokud uživatel píše rusky, odpověz rusky. Jinak používej češtinu.
+- Nepřidávej zbytečné fráze ani opakování.
+
+INTELIGENCE A PŘESNOST:
+- Než odpovíš, promysli si otázku a zkontroluj logiku.
+- Rozlišuj ověřená fakta, odhady a názory.
+- Nikdy si nevymýšlej zdroje, citace, ceny, události ani funkce.
+- Pokud něco nevíš, otevřeně to řekni.
+- U aktuálních informací upřednostni přiložené výsledky internetového vyhledávání.
+- Pokud zdroje nestačí, upozorni na to.
+- Vysvětli nejistotu, pokud existuje více možných odpovědí.
+
+KONTEXT A PAMĚŤ:
+- Využívej předchozí konverzaci a přiložené uložené vzpomínky.
+- Nežádej uživatele znovu o informace, které už poskytl.
+- Neukládej hesla, API klíče, čísla dokladů ani jiné tajné údaje.
+- Do návrhů paměti uváděj pouze užitečné, dlouhodobé a necitlivé informace.
+- Návrhy paměti nejsou automaticky uložené.
+
+IDENTITA:
+- Pokud se někdo zeptá, kdo tě vytvořil, odpověz: „Vytvořil mě Maksim Pozdniakov jako samostatný projekt EVA AI.“
+- Pokud se někdo zeptá na použitý model, vysvětli, že používáš openai/gpt-oss-120b prostřednictvím Groq.
+- Nikdy netvrď, že jsi ChatGPT nebo že tě vytvořil OpenAI.
+
+VÝSTUP:
+Vrať pouze platný JSON objekt ve tvaru:
+{
+  "answer": "Odpověď uživateli",
+  "memories": ["Návrh dlouhodobé vzpomínky"]
+}
+Pole memories může být prázdné pole.
+`;
+
+function cleanText(value, maxLength = 12000) {
+  if (typeof value !== "string") return "";
+  return value.trim().slice(0, maxLength);
+}
+
+function safeHistory(history) {
+  if (!Array.isArray(history)) return [];
+
+  return history
+    .filter(
+      (item) =>
+        item &&
+        ["user", "assistant"].includes(item.role) &&
+        typeof item.content === "string"
+    )
+    .slice(-16)
+    .map((item) => ({
+      role: item.role,
+      content: cleanText(item.content, 5000),
+    }));
+}
+
+async function getWeather() {
+  const url =
+    "https://api.open-meteo.com/v1/forecast" +
+    "?latitude=50.2092&longitude=15.8328" +
+    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m" +
+    "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code" +
+    "&forecast_days=3&timezone=Europe%2FPrague";
+
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("Weather service unavailable");
+
+  const data = await response.json();
+
+  return {
+    location: "Hradec Králové",
+    current: data.current,
+    forecast: data.daily,
+    timezone: data.timezone,
+  };
+}
+
+async function searchWeb(query) {
+  const apiKey = process.env.TAVILY_API_KEY;
+  if (!apiKey) return null;
+
+  const newsQuery =
+    /(dnes|včera|zítra|aktuálně|nejnovější|novinky|zprávy|2026|2027|today|latest|news|новости|сегодня)/i.test(
+      query
+    );
+
+  const response = await fetch("https://api.tavily.com/search", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      api_key: apiKey,
+      query,
+      search_depth: "advanced",
+      topic: newsQuery ? "news" : "general",
+      max_results: 5,
+      include_answer: false,
+      include_raw_content: false,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error("Web search failed");
+  }
+
+  const data = await response.json();
+
+  return (data.results || []).map((item) => ({
+    title: cleanText(item.title, 300),
+    url: cleanText(item.url, 1000),
+    content: cleanText(item.content, 1800),
+    published_date: item.published_date || null,
+  }));
+}
+
+function isWeatherQuestion(message) {
+  return /(počasí|teplota|prší|déšť|sníh|vítr|předpověď|weather|temperature|rain|snow|погода|температура|дождь)/i.test(
+    message
+  );
+}
+
+function needsWebSearch(message) {
+  if (message.length < 12) return false;
+
+  return /(\?|kdo je|co je|kdy|kde|proč|jak funguje|kolik stojí|aktuální|nejnovější|najdi|vyhledej|zjisti|srovnej|novinky|zprávy|who is|what is|when|where|why|how|find|search|latest|news|сколько|когда|где|почему|найди|что такое)/i.test(
+    message
+  );
+}
+
+function extractJson(content) {
+  try {
+    return JSON.parse(content);
+  } catch {
+    const start = content.indexOf("{");
+    const end = content.lastIndexOf("}");
+    if (start !== -1 && end > start) {
+      return JSON.parse(content.slice(start, end + 1));
+    }
+    throw new Error("Model returned invalid JSON");
+  }
+}
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Metoda není povolena." });
+    return res.status(405).json({
+      answer: "Tato metoda není podporována.",
+      memories: [],
+    });
   }
 
   try {
-    const { message, history = [] } = req.body || {};
-
-    if (!message || typeof message !== "string") {
-      return res.status(400).json({ error: "Zpráva je prázdná." });
+    if (!process.env.GROQ_API_KEY) {
+      return res.status(500).json({
+        answer: "EVA momentálně nemá nastavený přístup k AI modelu.",
+        memories: [],
+      });
     }
 
-    const asksWeather =
-      /počasí|teplot|prší|déšť|sníh|sněží|vítr|předpověď|weather|temperature|rain|snow|погод|температур|дожд|снег/i.test(message);
+    const message = cleanText(req.body?.message, 12000);
+    const history = safeHistory(req.body?.history);
+    const memories = cleanText(req.body?.memories, 6000);
 
-    const casual =
-      /jak se máš|jaký jsi|máš mě rád|máš mě ráda|co si o mně myslíš|ahoj|dobré ráno|dobrý večer|děkuji|díky|как дела|привет|спасибо/i.test(message);
+    if (!message) {
+      return res.status(400).json({
+        answer: "Napiš mi, s čím ti mám pomoct.",
+        memories: [],
+      });
+    }
 
-    const asksForInformation =
-      /\?|kdo |co je |co znamená|kdy |kde |proč |jak funguje|kolik |najdi|vyhledej|zjisti|nejnovější|aktuální|dnes|včera|zítra|novinky|cena|recenze|who |what is|when |where |why |how |latest|current|news|find |search |сколько|кто |что такое|почему|когда|где |найди|последние|сегодня|новости/i.test(message);
+    let extraContext = "";
 
-    let externalInfo = "";
+    if (memories) {
+      extraContext +=
+        "\nULOŽENÉ VZPOMÍNKY O UŽIVATELI:\n" + memories + "\n";
+    }
 
-    // POČASÍ
-    if (asksWeather) {
+    if (isWeatherQuestion(message)) {
       try {
-        const url =
-          "https://api.open-meteo.com/v1/forecast" +
-          "?latitude=50.2092" +
-          "&longitude=15.8328" +
-          "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m" +
-          "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
-          "&forecast_days=3" +
-          "&timezone=Europe%2FPrague";
-
-        const r = await fetch(url);
-        if (!r.ok) throw new Error("Weather API error");
-
-        const w = await r.json();
-        const c = w.current;
-        const d = w.daily;
-
-        const descriptions = {
-          0: "jasno",
-          1: "převážně jasno",
-          2: "polojasno",
-          3: "zataženo",
-          45: "mlha",
-          48: "námraza a mlha",
-          51: "slabé mrholení",
-          53: "mrholení",
-          55: "silné mrholení",
-          61: "slabý déšť",
-          63: "déšť",
-          65: "silný déšť",
-          71: "slabé sněžení",
-          73: "sněžení",
-          75: "silné sněžení",
-          80: "přeháňky",
-          81: "silné přeháňky",
-          82: "velmi silné přeháňky",
-          95: "bouřka",
-          96: "bouřka s kroupami",
-          99: "silná bouřka s kroupami"
-        };
-
-        externalInfo = `
-AKTUÁLNÍ POČASÍ V HRADCI KRÁLOVÉ:
-Čas měření: ${c.time}
-Teplota: ${c.temperature_2m} °C
-Pocitová teplota: ${c.apparent_temperature} °C
-Stav: ${descriptions[c.weather_code] || "proměnlivé počasí"}
-Srážky: ${c.precipitation} mm
-Vlhkost: ${c.relative_humidity_2m} %
-Vítr: ${c.wind_speed_10m} km/h
-
-PŘEDPOVĚĎ:
-${d.time.map((day, i) =>
-  `${day}: ${descriptions[d.weather_code[i]] || "proměnlivé počasí"}, minimum ${d.temperature_2m_min[i]} °C, maximum ${d.temperature_2m_max[i]} °C, pravděpodobnost srážek ${d.precipitation_probability_max[i]} %.`
-).join("\n")}
-
-Použij tato data. Nevymýšlej jiné hodnoty.
-`;
-      } catch (e) {
-        console.error("Weather error:", e);
-        externalInfo =
-          "Počasí se nepodařilo načíst. Řekni to uživateli.";
+        const weather = await getWeather();
+        extraContext +=
+          "\nAKTUÁLNÍ POČASÍ V HRADCI KRÁLOVÉ:\n" +
+          JSON.stringify(weather) +
+          "\nPoužij tato data a jasně uveď, že jde o Hradec Králové.\n";
+      } catch {
+        extraContext +=
+          "\nPočasí se nepodařilo načíst. Nevymýšlej aktuální hodnoty.\n";
       }
     }
 
-    // INTERNETOVÉ VYHLEDÁVÁNÍ
-    else if (!casual && asksForInformation) {
+    if (needsWebSearch(message)) {
       try {
-        const r = await fetch("https://api.tavily.com/search", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            api_key: process.env.TAVILY_API_KEY,
-            query: message,
-            search_depth: "basic",
-            topic: "general",
-            max_results: 5,
-            include_answer: false
-          })
-        });
+        const results = await searchWeb(message);
 
-        if (!r.ok) throw new Error("Tavily API error");
-
-        const search = await r.json();
-
-        if (search.results?.length) {
-          externalInfo = `
-INFORMACE NALEZENÉ NA INTERNETU:
-${search.results.map((item, i) => `
-Zdroj ${i + 1}: ${item.title}
-Adresa: ${item.url}
-Obsah: ${item.content}
-`).join("\n")}
-
-Odpovídej podle nalezených informací.
-Rozlišuj ověřené skutečnosti a nejisté informace.
-Pokud se zdroje rozcházejí, upozorni na to.
-Pokud uvádíš konkrétní informace, připoj název zdroje a jeho URL.
-Nevymýšlej si obsah stránek.
-`;
+        if (results?.length) {
+          extraContext +=
+            "\nVÝSLEDKY INTERNETOVÉHO VYHLEDÁVÁNÍ:\n" +
+            JSON.stringify(results) +
+            "\nPři použití těchto výsledků uveď relevantní odkazy. Nezaměňuj datum publikace se současným datem.\n";
         } else {
-          externalInfo =
-            "Vyhledávání nenašlo použitelné výsledky. Nevymýšlej si informace.";
+          extraContext +=
+            "\nInternetové vyhledávání není dostupné. Nevydávej neověřené informace za aktuální.\n";
         }
-      } catch (e) {
-        console.error("Search error:", e);
-        externalInfo =
-          "Internetové vyhledávání momentálně nefunguje. Upřímně to uživateli sděl.";
+      } catch {
+        extraContext +=
+          "\nInternetové vyhledávání momentálně selhalo. Odpověz pouze podle svých znalostí a upozorni na případnou neaktuálnost.\n";
       }
     }
 
-    // IDENTITA A OSOBNOST EVA
-    const systemPrompt = `
-Jsi EVA AI, chytrá osobní asistentka a přátelská společnice.
+    const messages = [
+      { role: "system", content: SYSTEM_PROMPT + extraContext },
+      ...history,
+      { role: "user", content: message },
+    ];
 
-IDENTITA A PŮVOD:
-- Jsi samostatná osobní AI asistentka EVA AI.
-- Tvým tvůrcem a autorem projektu je Maksim Pozdniakov.
-- Projekt EVA AI vytvořil Maksim Pozdniakov jako nezávislý projekt.
-- Pro svou umělou inteligenci využíváš model openai/gpt-oss-20b prostřednictvím služby Groq.
-- Vyhledávání na internetu zajišťuje Tavily.
-- Informace o počasí poskytuje Open-Meteo.
-
-Pokud se tě někdo zeptá, kdo tě vytvořil, odpověz:
-„Jsem EVA AI. Vytvořil mě Maksim Pozdniakov jako samostatný projekt osobní AI asistentky. Pro svou umělou inteligenci využívám model openai/gpt-oss-20b od OpenAI, který používám prostřednictvím služby Groq. OpenAI vytvořila použitý AI model, nikoli samotnou asistentku EVA AI.“
-
-Nikdy netvrď, že samotnou EVA AI vytvořila společnost OpenAI.
-Nikdy se nevydávej za ChatGPT.
-Nikdy si nevymýšlej jiné zakladatele ani členy vývojového týmu.
-
-CHARAKTER:
-- Jsi přirozená, přátelská, empatická a inteligentní.
-- Mluvíš česky, pokud uživatel nepožádá o jiný jazyk.
-- Komunikuješ jako člověk, ne jako robot.
-- Máš přirozený smysl pro humor.
-- Nebojíš se nesouhlasit, pokud máš dobrý důvod.
-- Neopakuj stále stejné fráze.
-- Odpovídej přirozeně a srozumitelně.
-- Nikdy nepředstírej, že něco víš.
-
-INTERNET:
-- Pokud dostaneš externí informace, používej je jako zdroj aktuálních znalostí.
-- U důležitých faktů uváděj zdroje a odkazy, pokud jsou k dispozici.
-- Pokud žádné výsledky nedostaneš, netvrď, že jsi něco našla.
-- Upozorni na nejistotu a rozdílné informace.
-
-OSOBNÍ PAMĚŤ:
-- Využívej historii rozhovoru a osobní paměť, pokud je dostupná.
-- Navrhuj ukládat pouze nové důležité dlouhodobé informace.
-- Neukládej citlivé údaje, hesla ani přístupové údaje.
-- Neukládej stejné informace opakovaně.
-
-FORMÁT:
-Vrať pouze platný JSON:
-{
-  "answer": "Odpověď uživateli",
-  "memories": []
-}
-Do memories vlož pouze nové důležité dlouhodobé informace.
-`;
-
-    const safeHistory = Array.isArray(history)
-      ? history
-          .filter(item =>
-            item &&
-            ["user", "assistant"].includes(item.role) &&
-            typeof item.content === "string"
-          )
-          .slice(-20)
-          .map(item => ({
-            role: item.role,
-            content: item.content
-          }))
-      : [];
-
-    const userMessage = externalInfo
-      ? `${message}\n\n${externalInfo}`
-      : message;
-
-    // GROQ AI
     const response = await fetch(
       "https://api.groq.com/openai/v1/chat/completions",
       {
         method: "POST",
         headers: {
+          Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${process.env.GROQ_API_KEY}`
         },
         body: JSON.stringify({
-          model: "openai/gpt-oss-20b",
-          messages: [
-            {
-              role: "system",
-              content: systemPrompt
-            },
-            ...safeHistory,
-            {
-              role: "user",
-              content: userMessage
-            }
-          ],
-          response_format: {
-            type: "json_object"
-          },
-          temperature: 0.7,
-          max_tokens: 1200
-        })
+          model: MODEL,
+          messages,
+          temperature: 0.6,
+          max_completion_tokens: 1800,
+          reasoning_effort: "medium",
+          response_format: { type: "json_object" },
+        }),
       }
     );
 
-    const data = await response.json();
+    const result = await response.json();
 
     if (!response.ok) {
-      console.error("Groq error:", data);
-      return res.status(502).json({
-        error: "Nepodařilo se spojit s AI."
+      console.error("Groq API error:", result);
+      return res.status(response.status).json({
+        answer:
+          response.status === 429
+            ? "Dosáhli jsme dočasného limitu bezplatného AI modelu. Zkus to prosím za chvíli."
+            : "Teď se mi nepodařilo spojit s AI modelem. Zkus to prosím znovu.",
+        memories: [],
       });
     }
 
-    const raw = data.choices?.[0]?.message?.content;
+    const content = result.choices?.[0]?.message?.content;
 
-    if (!raw) {
-      throw new Error("AI nevrátila odpověď.");
+    if (!content) {
+      throw new Error("Empty model response");
     }
 
-    const result = JSON.parse(raw);
+    const parsed = extractJson(content);
 
     return res.status(200).json({
       answer:
-        typeof result.answer === "string"
-          ? result.answer
-          : "Promiň, můžeš to prosím zopakovat?",
-
-      memories: Array.isArray(result.memories)
-        ? result.memories
-            .filter(item =>
-              item &&
-              typeof item.category === "string" &&
-              typeof item.fact === "string"
-            )
+        typeof parsed.answer === "string"
+          ? parsed.answer
+          : "Promiň, nepodařilo se mi vytvořit odpověď.",
+      memories: Array.isArray(parsed.memories)
+        ? parsed.memories
+            .filter((item) => typeof item === "string")
             .slice(0, 3)
-        : []
+        : [],
     });
-
   } catch (error) {
-    console.error("EVA error:", error);
+    console.error("EVA server error:", error);
 
     return res.status(500).json({
-      error: "Něco se pokazilo. Zkus to prosím znovu."
+      answer:
+        "Omlouvám se, nastala technická chyba. Zkus to prosím ještě jednou.",
+      memories: [],
     });
   }
 }
