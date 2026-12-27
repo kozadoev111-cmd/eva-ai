@@ -4,7 +4,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#080d1b">
+<meta name="theme-color" content="#070d1c">
+<link rel="manifest" href="/manifest.json">
 <title>EVA AI – Osobní asistentka</title>
 <style>
 *{box-sizing:border-box}
@@ -77,7 +78,6 @@ input::placeholder{color:#8195b5}
 <button id="mic" type="button">🎙</button>
 <button id="send" type="submit">➤</button>
 </form>
-
 <div class="hint">
 Můžeš psát nebo mluvit. EVA rozpoznává důležité informace a nabídne ti jejich uložení.
 </div>
@@ -113,13 +113,11 @@ function saveMemory(){
 function addMessage(role,content,save=true){
  conversation.push({role,content});
  conversation=conversation.slice(-20);
-
  const bubble=document.createElement("div");
  bubble.className="message "+(role==="user"?"user":"eva");
  bubble.textContent=content;
  chat.appendChild(bubble);
  chat.scrollTop=chat.scrollHeight;
-
  if(save)saveChat();
  return bubble;
 }
@@ -155,11 +153,9 @@ function normalize(text){
 /* Jednoduché rozpoznávání osobních údajů */
 function detectFact(text){
  const t=text.trim();
-
  if(t.length<5 || t.length>250 || t.includes("?"))return null;
-
  const patterns=[
-  {category:"Jméno",regex:/^(?:já\s+)?(?:se\s+jmenuji|jmenuji se|jmenuju se|меня зовут|моё имя|мое имя)\s+(.+)$/i},
+  {category:"Jméno",regex:/^(?:já\s+)?(?:se jmenuji|jmenuji se|jmenuju se|меня зовут|моё имя|мое имя)\s+(.+)$/i},
   {category:"Bydliště",regex:/^(?:я живу в|я проживаю в|bydlím v|bydlim v|žiju v|žiji v)\s+(.+)$/i},
   {category:"Práce",regex:/^(?:я работаю|pracuji jako|pracuji v|pracují jako|работаю как)\s+(.+)$/i},
   {category:"Zájmy",regex:/^(?:моё хобби|мое хобби|mým koníčkem je|můj koníček je|moje hobby je)\s+(.+)$/i},
@@ -167,7 +163,6 @@ function detectFact(text){
   {category:"Rodina",regex:/^(?:у меня есть|у меня сын|у меня дочь|mám syna|mám dceru|mám děti|mám rodinu)\s+(.+)$/i},
   {category:"Auto",regex:/^(?:у меня машина|у меня автомобиль|у меня есть машина|mám auto|vlastním auto|mám vůz)\s+(.+)$/i}
  ];
-
  for(const item of patterns){
   const match=t.match(item.regex);
   if(match){
@@ -181,21 +176,17 @@ function detectFact(text){
 function saveFact(text,category=""){
  const clean=String(text||"").trim();
  if(!clean)return false;
-
  const prefix=category?category+": ":"";
  const value=prefix+clean;
-
  const existingIndex=category
   ?memory.findIndex(item=>item.startsWith(category+":"))
   :memory.findIndex(item=>normalize(item)===normalize(value));
-
  if(existingIndex>=0){
   if(normalize(memory[existingIndex])===normalize(value))return false;
   memory[existingIndex]=value;
  }else{
   memory.push(value);
  }
-
  memory=memory.slice(-50);
  saveMemory();
  updateMemoryPanel();
@@ -211,52 +202,38 @@ function autoSaveFact(text){
 /* Návrhy na uložení vytvořené AI */
 function showMemoryProposals(proposals){
  if(!Array.isArray(proposals))return;
-
  proposals.slice(0,3).forEach(item=>{
   if(!item||typeof item.fact!=="string"||typeof item.category!=="string")return;
-
   const fact=item.fact.trim();
   const category=item.category.trim();
-
   if(!fact||!category||fact.length>250||category.length>40)return;
-
   const value=category+": "+fact;
-
   if(memory.some(existing=>normalize(existing)===normalize(value)))return;
-
   const box=document.createElement("div");
   box.className="proposal";
-
   const title=document.createElement("div");
   title.className="proposal-title";
   title.textContent="🧠 Mohu si to zapamatovat?";
-
   const content=document.createElement("div");
   content.className="proposal-fact";
   content.textContent=value;
-
   const buttons=document.createElement("div");
   buttons.className="proposal-buttons";
-
   const accept=document.createElement("button");
   accept.className="accept";
   accept.textContent="✓ Uložit";
-
   const reject=document.createElement("button");
   reject.className="reject";
   reject.textContent="✕ Neukládat";
-
   accept.addEventListener("click",()=>{
    const saved=saveFact(fact,category);
    box.textContent=saved
     ?"Uloženo do paměti. ❤️"
     :"Tuto informaci už mám uloženou.";
   });
-
   reject.addEventListener("click",()=>{
    box.textContent="Dobře, tuto informaci ukládat nebudu.";
   });
-
   buttons.append(accept,reject);
   box.append(title,content,buttons);
   chat.appendChild(box);
@@ -267,7 +244,6 @@ function showMemoryProposals(proposals){
 /* Ruční příkazy paměti */
 function handleMemoryCommand(text){
  const value=text.trim();
-
  if(/^(zapomeň na všechno|zapomeň všechno|smaž celou paměť|забудь всё|забудь все|удали всю память)$/i.test(value)){
   memory=[];
   saveMemory();
@@ -276,7 +252,6 @@ function handleMemoryCommand(text){
   addMessage("assistant","Dobře. Vymazala jsem všechno, co jsem si pamatovala. ❤️");
   return true;
  }
-
  if(/^(co si pamatuješ|ukaž paměť|ukaž co si pamatuješ|покажи память|что ты помнишь)$/i.test(value)){
   addMessage("user",value);
   updateMemoryPanel();
@@ -284,81 +259,64 @@ function handleMemoryCommand(text){
   addMessage("assistant",memory.length?"Tady je všechno, co si o tobě pamatuji. ❤️":"Zatím nemám uložené žádné informace.");
   return true;
  }
-
  const rememberMatch=value.match(
   /^(?:zapamatuj si|pamatuj si|ulož si|запомни|запомни себе)(?:\s*,?\s*(?:že|что))?\s+(.+)$/i
  );
-
  if(rememberMatch){
   const fact=rememberMatch[1].trim().replace(/[.!?]+$/,"");
   if(fact.length<2)return false;
-
   if(!memory.some(item=>normalize(item)===normalize(fact))){
    memory.push(fact);
    memory=memory.slice(-50);
   }
-
   saveMemory();
   updateMemoryPanel();
   addMessage("user",value);
   addMessage("assistant","Jasně, zapamatuji si to. ❤️");
   return true;
  }
-
  const forgetMatch=value.match(
   /^(?:zapomeň(?:\s+si)?|smaž z paměti|забудь|удали из памяти)(?:\s*,?\s*(?:že|что))?\s+(.+)$/i
  );
-
  if(forgetMatch){
   const phrase=normalize(forgetMatch[1]);
   const before=memory.length;
-
   memory=memory.filter(item=>
    !normalize(item).includes(phrase)&&
    !phrase.includes(normalize(item))
   );
-
   saveMemory();
   updateMemoryPanel();
   addMessage("user",value);
   addMessage("assistant",memory.length<before?"Dobře, tuto informaci jsem zapomněla. ❤️":"Tuhle informaci v paměti nemám.");
   return true;
  }
-
  return false;
 }
 
 async function sendMessage(text){
  const cleanText=text.trim();
  if(!cleanText)return;
-
  input.value="";
-
  if(handleMemoryCommand(cleanText))return;
-
  autoSaveFact(cleanText);
-
  addMessage("user",cleanText);
-
  const thinking=document.createElement("div");
  thinking.className="message eva thinking";
  thinking.textContent="EVA přemýšlí...";
  chat.appendChild(thinking);
  chat.scrollTop=chat.scrollHeight;
-
  try{
   const memoryContext=memory.length
    ?"Uložené informace o uživateli:\n"+
     memory.map((item,index)=>(index+1)+". "+item).join("\n")+
     "\nPoužívej tyto informace přirozeně v dalších odpovědích."
    :"Zatím nejsou uložené žádné osobní informace.";
-
   const historyForApi=[
    ...conversation.slice(0,-1).slice(-16),
    {role:"user",content:"[OSOBNÍ PAMĚŤ]\n"+memoryContext},
    {role:"assistant",content:"Rozumím. Budu uložené informace používat jako kontext."}
   ];
-
   const response=await fetch("/api/chat",{
    method:"POST",
    headers:{"Content-Type":"application/json"},
@@ -367,23 +325,15 @@ async function sendMessage(text){
     history:historyForApi
    })
   });
-
   const data=await response.json();
-
   if(!response.ok)throw new Error(data.error||"Chyba AI služby.");
-
   thinking.remove();
-
   const answer=typeof data.answer==="string"
    ?data.answer
    :"Promiň, teď neumím odpovědět.";
-
   addMessage("assistant",answer);
-
   showMemoryProposals(data.memories);
-
   speak(answer);
-
  }catch(error){
   thinking.remove();
   addMessage("assistant","Omlouvám se, nepodařilo se mi spojit s AI. Zkus to prosím znovu.");
@@ -393,32 +343,19 @@ async function sendMessage(text){
 /* HLASOVÉ VÝSTUPY – BEZ URL A TECHNICKÝCH ODKAZŮ */
 function speak(text){
  if(!("speechSynthesis" in window))return;
-
  window.speechSynthesis.cancel();
-
  let spokenText=String(text);
-
- // Odstranění URL adres
  spokenText=spokenText.replace(/https?:\/\/\S+/gi,"");
-
- // Odstranění www adres
  spokenText=spokenText.replace(/www\.\S+/gi,"");
-
- // Odstranění technických popisků odkazů
  spokenText=spokenText.replace(/\b(?:Zdroj|Odkaz|URL|Link)\s*:\s*/gi,"");
-
- // Odstranění nadbytečných mezer
  spokenText=spokenText
   .replace(/[ \t]{2,}/g," ")
   .replace(/\n{2,}/g,"\n")
   .trim();
-
  if(!spokenText)return;
-
  const utterance=new SpeechSynthesisUtterance(spokenText);
  utterance.lang="cs-CZ";
  utterance.rate=0.95;
-
  window.speechSynthesis.speak(utterance);
 }
 
@@ -439,36 +376,29 @@ document.getElementById("clearButton").addEventListener("click",()=>{
 });
 
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-
 document.getElementById("mic").addEventListener("click",()=>{
  if(!SpeechRecognition){
   addMessage("assistant","Tento prohlížeč nepodporuje hlasové zadávání. Zkus Chrome.");
   return;
  }
-
  const recognition=new SpeechRecognition();
  recognition.lang="cs-CZ";
  recognition.interimResults=false;
  recognition.maxAlternatives=1;
-
  recognition.onresult=event=>{
   input.value=event.results[0][0].transcript;
   sendMessage(input.value);
  };
-
  recognition.onerror=()=>{
   addMessage("assistant","Nerozuměla jsem. Zkus to prosím ještě jednou.");
  };
-
  recognition.start();
 });
 
 conversation=readStorage(CHAT_KEY,[]);
 memory=readStorage(MEMORY_KEY,[]);
-
 if(!Array.isArray(conversation))conversation=[];
 if(!Array.isArray(memory))memory=[];
-
 renderHistory();
 updateMemoryPanel();
 </script>
