@@ -336,7 +336,6 @@ async function sendMessage(text){
 
  if(handleMemoryCommand(cleanText))return;
 
- // Zachování původního rozpoznávání konkrétních frází
  autoSaveFact(cleanText);
 
  addMessage("user",cleanText);
@@ -381,7 +380,6 @@ async function sendMessage(text){
 
   addMessage("assistant",answer);
 
-  // AI navrhne nové důležité informace
   showMemoryProposals(data.memories);
 
   speak(answer);
@@ -392,12 +390,35 @@ async function sendMessage(text){
  }
 }
 
+/* HLASOVÉ VÝSTUPY – BEZ URL A TECHNICKÝCH ODKAZŮ */
 function speak(text){
  if(!("speechSynthesis" in window))return;
+
  window.speechSynthesis.cancel();
- const utterance=new SpeechSynthesisUtterance(text);
+
+ let spokenText=String(text);
+
+ // Odstranění URL adres
+ spokenText=spokenText.replace(/https?:\/\/\S+/gi,"");
+
+ // Odstranění www adres
+ spokenText=spokenText.replace(/www\.\S+/gi,"");
+
+ // Odstranění technických popisků odkazů
+ spokenText=spokenText.replace(/\b(?:Zdroj|Odkaz|URL|Link)\s*:\s*/gi,"");
+
+ // Odstranění nadbytečných mezer
+ spokenText=spokenText
+  .replace(/[ \t]{2,}/g," ")
+  .replace(/\n{2,}/g,"\n")
+  .trim();
+
+ if(!spokenText)return;
+
+ const utterance=new SpeechSynthesisUtterance(spokenText);
  utterance.lang="cs-CZ";
- utterance.rate=1;
+ utterance.rate=0.95;
+
  window.speechSynthesis.speak(utterance);
 }
 
